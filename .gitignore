@@ -1,10 +1,12 @@
-node_modules/
-functions/node_modules/
-dist/
-.env
-functions/.env
-*.log
-.firebase/
-.firebaserc.local
 .vercel
+.env.local
+node_modules/
+dist/
 .env*
+# Stage 0.6 hygiene: never track logs, debug output, or local backups.
+*.log
+*-out.txt
+backups/
+firestore-debug.log
+# P51 2.1: dev-only GenAI probe scripts are never tracked.
+test_genai*.mjs

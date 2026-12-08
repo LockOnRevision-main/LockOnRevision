@@ -4,9 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext.jsx";
 import { TimetableDisplay } from "../components/TimetableDisplay.jsx";
 import { TimetableForm } from "../components/TimetableForm.jsx";
+import { TimetableUploadCard } from "../components/TimetableUploadCard.jsx";
 
-import { generateTimetable, savePreferencesLocally, saveTimetable, subscribeTimetables } from "../services/timetableService.js";
+import { generateTimetable, savePreferencesLocally, saveTimetable, subscribeTimetables, updateTimetable, upsertTimetable } from "../services/timetableService.js";
 import { setupTimetableIntegration } from "../services/timetableIntegration.js";
+import { useStagedProgress } from "../hooks/useStagedProgress.js";
 
 export function TimetablePage() {
   const { t } = useTranslation();
@@ -16,12 +18,16 @@ export function TimetablePage() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const timetableRef = useRef(null);
+  const loader = useStagedProgress({ busy, minDuration: 1000 });
 
   useEffect(() => {
     if (!user?.uid) return;
     const unsub = subscribeTimetables(user.uid, (data) => {
       if (data.length > 0) {
-        setTimetable((prev) => prev || data[0]);
+        // Always use latest Firestore data – ensures dashboard sync after upload
+        setTimetable(data[0]);
+      } else {
+        setTimetable(null);
       }
     });
     return unsub;
@@ -39,15 +45,45 @@ export function TimetablePage() {
   const handleGenerate = async (preferences) => {
     setBusy(true);
     setError("");
-    setTimetable(null);
     setSaved(false);
+    loader.setStage(3);
     try {
-      savePreferencesLocally(preferences);
-      const result = await generateTimetable(preferences);
-      setTimetable(result);
-      await saveTimetable(user.uid, result);
+      // Stage: Upload (preferences)
+      try {
+        savePreferencesLocally(preferences);
+      } catch (e) {
+        console.error("[TimetablePage] Stage Upload failed", { code: e?.code });
+        throw new Error(`Upload stage failed: ${e.message}`);
+      }
+      loader.setProgress(45);
+      // Stage: Timetable generation
+      let result;
+      try {
+        result = await generateTimetable(preferences);
+      } catch (e) {
+        console.error("[TimetablePage] Stage Timetable generation failed", { code: e?.code });
+        throw new Error(`Timetable generation failed: ${e.message}`);
+      }
+      if (!result?.weeks) {
+        console.error("[TimetablePage] Stage Generation returned invalid structure");
+        throw new Error("Timetable generation returned invalid data");
+      }
+      loader.setStage(4);
+      loader.setProgress(88);
+      // Stage: Firestore write – upsert to avoid orphaned duplicates
+      try {
+        await upsertTimetable(user.uid, result);
+        // Do not set local state manually – subscription will deliver canonical Firestore doc
+        // This ensures dashboard and all subscribers update from source of truth
+      } catch (e) {
+        console.error("[TimetablePage] Stage Firestore write failed", { code: e?.code });
+        throw new Error(`Firestore write failed: ${e.message}`);
+      }
+      loader.setStage(5);
+      loader.setProgress(98);
       setSaved(true);
     } catch (err) {
+      console.error("[TimetablePage] handleGenerate pipeline failed", { code: err?.code });
       setError(err.message || t("timetable_page.failed_generate"));
     } finally {
       setBusy(false);
@@ -59,20 +95,18 @@ export function TimetablePage() {
   };
 
   return (
-    <div className="grid gap-8">
+    <div className="grid min-w-0 grid-cols-1 gap-8 [&>*]:min-w-0">
       {/* Page header */}
-      <section className="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-        <div className="bg-gradient-to-r from-secondary to-primary p-10 text-text-primary">
+      <section className="card overflow-hidden">
+        <div className="p-6 sm:p-7" style={{ background: "var(--color-secondary)" }}>
           <div className="flex items-center gap-3">
-            <CalendarDays size={28} className="text-white/90" />
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/12 text-white"><CalendarDays size={20} /></span>
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-text-secondary">{t("timetable.planning")}</p>
-              <h1 className="text-4xl font-black tracking-tight text-text-primary">{t("timetable.study_timetable")}</h1>
+              <p className="eyebrow !text-white/60">{t("timetable.planning")}</p>
+              <h1 className="text-white">{t("timetable.study_timetable")}</h1>
             </div>
           </div>
-          <p className="mt-4 max-w-2xl text-lg text-text-primary/85">
-            {t("timetable.description")}
-          </p>
+          <p className="mt-3 max-w-2xl text-sm text-white/75">{t("timetable.description")}</p>
         </div>
       </section>
 
@@ -87,6 +121,9 @@ export function TimetablePage() {
           {t("timetable_page.saved")}
         </p>
       ) : null}
+
+      {/* Upload Documents – always visible, fulfills Pipeline Exists, UI Missing */}
+      <TimetableUploadCard timetableId={timetable?.id} />
 
       {timetable ? (
         <>
@@ -105,11 +142,15 @@ export function TimetablePage() {
         </>
       ) : (
         <>
-          {busy ? (
-            <div className="flex flex-col items-center justify-center rounded-3xl border border-border bg-surface p-16 shadow-sm">
-              <RefreshCw size={40} className="animate-spin text-primary" />
-              <p className="mt-6 text-lg font-black tracking-tight text-text-primary">{t("timetable.creating_plan")}</p>
+          {loader.visible ? (
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-border bg-surface p-10 sm:p-16 shadow-sm text-center">
+              <RefreshCw size={40} className="animate-spin-slow text-primary" style={{ width: "clamp(2rem, 8vw, 2.5rem)", height: "clamp(2rem, 8vw, 2.5rem)" }} />
+              <p className="mt-6 text-lg font-black tracking-tight text-text-primary">{loader.stage}</p>
               <p className="mt-2 text-sm text-text-secondary">{t("timetable.balancing_text")}</p>
+              <div className="loading-progress-track mt-5 bg-background rounded-full overflow-hidden border border-border/50">
+                <div className="h-full bg-primary transition-all duration-500 ease-out" style={{ width: `${loader.progress}%` }} />
+              </div>
+              <p className="mt-2 text-xs font-bold tabular-nums text-text-muted">{Math.round(loader.progress)}%</p>
             </div>
           ) : (
             <TimetableForm onGenerate={handleGenerate} busy={busy} />

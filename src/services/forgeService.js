@@ -58,15 +58,106 @@ function normalizeGeneratedStructure(generated) {
 }
 
 
+function normalizePairs(rawPairs) {
+  if (!Array.isArray(rawPairs) || rawPairs.length === 0) return [];
+  return rawPairs.map((p, idx) => {
+    // Already in expected {left:{id,text}, right:{id,text}} shape
+    if (p?.left && p?.right) {
+      const l = p.left, r = p.right;
+      return {
+        left: { id: String(l.id || `l-${idx}`), text: String(l.text || l.term || l.label || JSON.stringify(l)) },
+        right: { id: String(r.id || `r-${idx}`), text: String(r.text || r.definition || r.description || r.value || JSON.stringify(r)) },
+      };
+    }
+    // Flat {term, definition} / {term, description} / {key, value}
+    if (p?.term || p?.key || p?.label) {
+      return {
+        left: { id: String(p.idLeft || p.term || p.key || p.label || `l-${idx}`), text: String(p.term || p.key || p.label) },
+        right: { id: String(p.idRight || p.definition || p.description || p.value || `r-${idx}`), text: String(p.definition || p.description || p.value || "") },
+      };
+    }
+    // Array form [leftText, rightText]
+    if (Array.isArray(p) && p.length >= 2) {
+      return { left: { id: `l-${idx}`, text: String(p[0]) }, right: { id: `r-${idx}`, text: String(p[1]) } };
+    }
+    return null;
+  }).filter(Boolean).filter(p => p.left.text && p.right.text);
+}
+
+function normalizeItems(rawItems) {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return [];
+  return rawItems.map((it, idx) => {
+    if (typeof it === "string") return { id: `item-${idx}`, text: it };
+    if (it?.text) return { id: String(it.id || `item-${idx}`), text: String(it.text) };
+    if (it?.label) return { id: String(it.id || `item-${idx}`), text: String(it.label) };
+    return { id: `item-${idx}`, text: String(it) };
+  }).filter(i => i.text);
+}
+
 function normalizeExercise(exercise, lesson) {
-  return {
+  const typeRaw = exercise?.type || "multipleChoice";
+  // Stabilize type aliases
+  const type = typeRaw === "matching" || typeRaw === "match" ? "matchPairs" : typeRaw === "ordering" ? "arrangeOrder" : typeRaw;
+  const base = {
     id: exercise?.id || makeId("exercise"),
-    type: exercise?.type || "multipleChoice",
-    question: exercise?.question || `Question about ${lesson.title}`,
+    type,
+    question: exercise?.question || exercise?.prompt || `Question about ${lesson.title}`,
     options: Array.isArray(exercise?.options) ? exercise.options : [],
-    correctAnswer: exercise?.correctAnswer || "",
+    correctAnswer: exercise?.correctAnswer || exercise?.answer || "",
     explanation: exercise?.explanation || "Review the lesson material.",
   };
+  // Preserve interactive data – previously dropped, causing blank matching render (root cause)
+  if (type === "matchPairs" || type === "matchVocabulary" || type === "matching") {
+    const rawPairs = exercise?.pairs || exercise?.items || exercise?.optionsPairs || exercise?.matches || [];
+    let pairs = normalizePairs(rawPairs);
+    // Fallback: if Gemini sent options/correctAnswer instead of pairs, derive 3-4 pairs from options
+    if (pairs.length === 0 && base.options.length >= 2) {
+      pairs = base.options.slice(0, 4).map((opt, i) => ({ left: { id: `l-${i}`, text: String(opt).split(" - ")[0] || `Term ${i+1}` }, right: { id: `r-${i}`, text: String(opt).split(" - ")[1] || String(opt) } }));
+      if (pairs.some(p=>p.left.text===p.right.text)) pairs = []; // discard bad fallback
+    }
+    if (pairs.length === 0) console.warn("[forgeService] matchPairs exercise has empty pairs after normalization", { exerciseId: base.id });
+    base.pairs = pairs;
+    // Ensure correctAnswer for matching is derived when missing
+    if (!base.correctAnswer && pairs.length) base.correctAnswer = pairs.map(p=>`${p.left.id}-${p.right.id}`).join(",");
+  }
+  if (type === "arrangeOrder" || type === "ordering" || type === "sequence" || type === "timelineOrder") {
+    const rawItems = exercise?.items || exercise?.options || exercise?.sequence || [];
+    const items = normalizeItems(rawItems);
+    if (items.length === 0) console.warn("[forgeService] arrangeOrder exercise empty items", { exerciseId: base.id });
+    base.items = items;
+    if (!base.correctAnswer && items.length) base.correctAnswer = items.map(i=>i.id).join(",");
+  }
+  // Preserve additional context fields for richer prompts (context, scenario, background, content, passage, data)
+  if (exercise?.context) base.context = exercise.context;
+  if (exercise?.scenario) base.scenario = exercise.scenario;
+  if (exercise?.background) base.background = exercise.background;
+  if (exercise?.passage) base.passage = exercise.passage;
+  if (exercise?.data) base.data = exercise.data;
+  if (exercise?.content) base.content = exercise.content;
+  // Variant support: store all pre-generated variants, random selection at load preserves progress
+  if (Array.isArray(exercise?.variants) && exercise.variants.length) {
+    base.variants = exercise.variants.map((v, i) => ({
+      id: v.id || `variant-${i}`,
+      question: v.question || base.question,
+      options: Array.isArray(v.options) ? v.options : base.options,
+      pairs: v.pairs ? normalizePairs(v.pairs) : (v.pairs === undefined ? undefined : base.pairs),
+      items: v.items ? normalizeItems(v.items) : (v.items === undefined ? undefined : base.items),
+      correctAnswer: v.correctAnswer ?? base.correctAnswer,
+      explanation: v.explanation || base.explanation,
+      context: v.context || base.context,
+    }));
+    // If variant pairs/items missing, fallback to base
+    base.variants.forEach(v=>{
+      if (base.type==="matchPairs" && !v.pairs) v.pairs = base.pairs;
+      if (base.type==="arrangeOrder" && !v.items) v.items = base.items;
+      if (!v.correctAnswer) v.correctAnswer = base.correctAnswer;
+    });
+  } else {
+    // Synthesize 1 variant entry for backwards-compat (existing lessons without variants)
+    // Future lessons will have 3-5 AI-generated variants; we keep single to avoid re-generation
+    base.variants = null; // null means use base directly, shuffle still randomizes order
+  }
+  return base;
 }
 
 
@@ -164,7 +255,7 @@ function flattenStructure(subjectInput, sourceFileIds = [], sourceText = "") {
 
 async function generateStructureFromText(sourceText) {
   if (!isFirebaseConfigured) {
-    throw new Error("Gemini API is not available in local mode. Configure Firebase to use AI generation.");
+    throw new Error("AI generation is temporarily unavailable. Please try again later.");
   }
 
   const response = await apiFetch('/api/generate-forge-structure', {
@@ -204,69 +295,95 @@ function localForgeSubjects(uid) {
   );
 }
 
-export function subscribeForgeSubjects(uid, callback) {
+export function subscribeForgeSubjects(uid, callback, onError) {
   if (!isFirebaseConfigured) {
-    return subscribeLocalState(() => callback(localForgeSubjects(uid)));
+    return subscribeLocalState(() => {
+      const local = localForgeSubjects(uid);
+      callback(local);
+    });
   }
 
   let cancelled = false;
+  // Listen without orderBy for same reason – delivers all docs regardless of index / timestamp sentinel state
   const unsub = onSnapshot(
-    query(collection(db, "users", uid, "subjects"), orderBy("updatedAt", "desc")),
+    collection(db, "users", uid, "subjects"),
     () => {
-      if (!cancelled) fetchForgeSubjects(uid).then(callback).catch(() => {});
+      if (!cancelled) fetchForgeSubjects(uid).then((items)=>{
+        callback(items);
+      }).catch((err) => {
+        console.error("[forgeService] subscribeForgeSubjects fetch failed", { code: err?.code });
+        onError?.(err);
+      });
+    },
+    (err) => {
+      console.error("[forgeService] subscribeForgeSubjects LISTEN failed", { code: err?.code });
+      onError?.(err);
     },
   );
   return () => { cancelled = true; unsub(); };
 }
 
-export function subscribeForgeUnits(uid, callback) {
+export function subscribeForgeUnits(uid, callback, onError) {
   if (!isFirebaseConfigured) {
     return subscribeLocalState(() => callback(getLocalUser(uid)?.units || []));
   }
 
   return onSnapshot(query(collection(db, "users", uid, "units"), orderBy("updatedAt", "desc")), (snapshot) => {
     callback(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
-  });
+  }, (err) => { console.error("[forgeService] subscribeForgeUnits failed", err?.code); onError?.(err); });
 }
 
-export function subscribeForgeSubUnits(uid, callback) {
+export function subscribeForgeSubUnits(uid, callback, onError) {
   if (!isFirebaseConfigured) {
     return subscribeLocalState(() => callback(getLocalUser(uid)?.subUnits || []));
   }
 
   return onSnapshot(query(collection(db, "users", uid, "subUnits"), orderBy("updatedAt", "desc")), (snapshot) => {
     callback(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
-  });
+  }, (err) => { console.error("[forgeService] subscribeForgeSubUnits failed", err?.code); onError?.(err); });
 }
 
-export function subscribeForgeLessons(uid, callback) {
+export function subscribeForgeLessons(uid, callback, onError) {
   if (!isFirebaseConfigured) {
     return subscribeLocalState(() => callback(getLocalUser(uid)?.lessons || []));
   }
 
   return onSnapshot(query(collection(db, "users", uid, "lessons"), orderBy("updatedAt", "desc")), (snapshot) => {
     callback(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
-  });
+  }, (err) => { console.error("[forgeService] subscribeForgeLessons failed", err?.code); onError?.(err); });
 }
 
 export async function fetchForgeSubjects(uid) {
   if (!isFirebaseConfigured) {
-    return localForgeSubjects(uid);
+    const local = localForgeSubjects(uid);
+    return local;
   }
 
-  const [subjectsSnap, unitsSnap, subUnitsSnap, lessonsSnap] = await Promise.all([
-    getDocs(query(collection(db, "users", uid, "subjects"), orderBy("updatedAt", "desc"))),
-    getDocs(collection(db, "users", uid, "units")),
-    getDocs(collection(db, "users", uid, "subUnits")),
-    getDocs(collection(db, "users", uid, "lessons")),
-  ]);
+  try {
+    // Smallest fix: read without orderBy to avoid index / serverTimestamp-null ordering issues and blocked-orderBy failures.
+    // Sort client-side by updatedAt after fetch; keeps persistence retrieval robust.
+    const [subjectsSnap, unitsSnap, subUnitsSnap, lessonsSnap] = await Promise.all([
+      getDocs(collection(db, "users", uid, "subjects")),
+      getDocs(collection(db, "users", uid, "units")),
+      getDocs(collection(db, "users", uid, "subUnits")),
+      getDocs(collection(db, "users", uid, "lessons")),
+    ]);
 
-  const subjects = subjectsSnap.docs.map((item) => ({ id: item.id, ...item.data() })).filter((item) => item.forge);
-  const units = unitsSnap.docs.map((item) => ({ id: item.id, ...item.data() }));
-  const subUnits = subUnitsSnap.docs.map((item) => ({ id: item.id, ...item.data() }));
-  const lessons = lessonsSnap.docs.map((item) => ({ id: item.id, ...item.data() }));
+    const rawSubjects = subjectsSnap.docs.map((item) => ({ id: item.id, ...item.data() }))
+      .sort((a,b)=> String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||"")));
+    const subjects = rawSubjects.filter((item) => item.forge !== false);
+    const units = unitsSnap.docs.map((item) => ({ id: item.id, ...item.data() }));
+    const subUnits = subUnitsSnap.docs.map((item) => ({ id: item.id, ...item.data() }));
+    const lessons = lessonsSnap.docs.map((item) => ({ id: item.id, ...item.data() }));
+    if (subjects.length===0 && rawSubjects.length>0) {
+      console.warn("[forgeService] subjects exist but filtered out – check forge field");
+    }
 
-  return subjects.map((subject) => assembleForgeTree(subject, units, subUnits, lessons));
+    return subjects.map((subject) => assembleForgeTree(subject, units, subUnits, lessons));
+  } catch (e) {
+    console.error("[forgeService] fetchForgeSubjects READ failed", { code: e?.code });
+    throw e;
+  }
 }
 
 export async function readFileContent(file) {
@@ -283,65 +400,83 @@ export async function uploadForgeFiles(uid, files, onProgress) {
   for (let index = 0; index < files.length; index += 1) {
     const file = files[index];
 
-    const result = await uploadAndGetContent(uid, file);
-    contents.push(result.content);
+    try {
+      const result = await uploadAndGetContent(uid, file);
+      contents.push(result.content);
 
-    if (!isFirebaseConfigured) {
-      const localFile = {
+      if (!isFirebaseConfigured) {
+        const localFile = {
+          id: makeId("file"),
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          content: result.content,
+          status: "uploaded",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        updateLocalUser(uid, (userData) => ({ ...userData, files: [localFile, ...userData.files] }));
+        uploaded.push(localFile);
+        onProgress?.(Math.round(((index + 1) / files.length) * 100));
+        continue;
+      }
+
+      if (result.type === "text" || result.type === "placeholder") {
+        const fileDoc = await addDoc(collection(db, "users", uid, "files"), {
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          content: result.content?.slice(0, 50000) || "",
+          status: "uploaded",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        uploaded.push({ id: fileDoc.id, name: file.name, content: result.content, type: file.type });
+      } else {
+        const uploadResult = await uploadTempFile(uid, file);
+        const fileDoc = await addDoc(collection(db, "users", uid, "files"), {
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          content: result.content?.slice(0, 50000) || "",
+          url: uploadResult.url,
+          publicId: uploadResult.publicId,
+          resourceType: uploadResult.resourceType,
+          status: "uploaded",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        uploaded.push({
+          id: fileDoc.id,
+          name: file.name,
+          content: result.content,
+          url: uploadResult.url,
+          type: file.type,
+          publicId: uploadResult.publicId,
+          resourceType: uploadResult.resourceType,
+        });
+      }
+      onProgress?.(Math.round(((index + 1) / files.length) * 100));
+    } catch (error) {
+      console.warn("[forgeService] file processing failed", { code: error?.code });
+      // Add a placeholder entry for failed files
+      const placeholderFile = {
         id: makeId("file"),
         name: file.name,
         size: file.size,
         type: file.type,
-        content: result.content,
+        content: "",
         status: "uploaded",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      updateLocalUser(uid, (userData) => ({ ...userData, files: [localFile, ...userData.files] }));
-      uploaded.push(localFile);
+      uploaded.push(placeholderFile);
       onProgress?.(Math.round(((index + 1) / files.length) * 100));
-      continue;
     }
-
-    if (result.type === "text" || result.type === "placeholder") {
-      const fileDoc = await addDoc(collection(db, "users", uid, "files"), {
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        content: result.content.slice(0, 50000),
-        status: "uploaded",
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      uploaded.push({ id: fileDoc.id, name: file.name, content: result.content, type: file.type });
-    } else {
-      const uploadResult = await uploadTempFile(uid, file);
-      const fileDoc = await addDoc(collection(db, "users", uid, "files"), {
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        content: result.content.slice(0, 50000),
-        url: uploadResult.url,
-        publicId: uploadResult.publicId,
-        resourceType: uploadResult.resourceType,
-        status: "uploaded",
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      uploaded.push({
-        id: fileDoc.id,
-        name: file.name,
-        content: result.content,
-        url: uploadResult.url,
-        type: file.type,
-        publicId: uploadResult.publicId,
-        resourceType: uploadResult.resourceType,
-      });
-    }
-    onProgress?.(Math.round(((index + 1) / files.length) * 100));
   }
 
-  return { uploaded, combinedText: contents.join("\n\n---\n\n") };
+  const combinedText = contents.join("\n\n---\n\n");
+  return { uploaded, combinedText };
 }
 
 export async function cleanupUploadedFiles(uploaded) {
@@ -354,7 +489,7 @@ export async function cleanupUploadedFiles(uploaded) {
 
 export async function generateForgeStructure(uid, sourceText, sourceFileIds = [], files = []) {
   if (!isFirebaseConfigured) {
-    throw new Error("Gemini API is not available in local mode. Configure Firebase to use AI generation.");
+    throw new Error("AI generation is temporarily unavailable. Please try again later.");
   }
 
   let normalized;
@@ -467,8 +602,14 @@ const subUnitIdMap = new Map();
     updatedAt: serverTimestamp(),
   });
 
-  await batch.commit();
-  return fetchForgeSubjects(uid).then((items) => items.find((item) => item.id === subjectRef.id));
+  try {
+    await batch.commit();
+  } catch (e) {
+    console.error("[forgeService] WRITE batch.commit FAILED", { code: e?.code });
+    throw e;
+  }
+  const after = await fetchForgeSubjects(uid);
+  return after.find((item) => item.id === subjectRef.id);
 }
 
 export async function regenerateForgeStructure(uid, subjectId, sourceText) {

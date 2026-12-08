@@ -46,7 +46,7 @@ import { useTranslation } from 'react-i18next';
 
 export function ProfilePage() {
   const { t } = useTranslation();
-  const { profile, user, changePassword } = useAuth();
+  const { profile, user, changePassword, isGoogleLinked, hasPasswordProvider, linkGoogleAccount, unlinkGoogleAccount, logout, profileError } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const saveTimeoutRef = useRef(null);
@@ -55,6 +55,10 @@ export function ProfilePage() {
   const [pwError, setPwError] = useState("");
   const [pwSuccess, setPwSuccess] = useState("");
   const [pwBusy, setPwBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleMsg, setGoogleMsg] = useState("");
+  const [googleError, setGoogleError] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
 
   // Live data subscriptions
   const [subjects, setSubjects] = useState([]);
@@ -75,14 +79,23 @@ export function ProfilePage() {
     return () => { cancelled = true; };
   }, [user?.uid, profile?.xp, profile?.energy, profile?.totalScore]);
 
-  // Real-time subscriptions
+  // Real-time subscriptions – with error handling for restrictive networks
   useEffect(() => {
     if (!user?.uid) return;
+    const onSubjectsError = (err) => {
+      console.error("[ProfilePage] subjects sync failed", err?.code);
+      setSubsReady((s) => ({ ...s, subjects: true }));
+    };
+    const onForgeError = (err) => {
+      console.error("[ProfilePage] forge sync failed", err?.code);
+      setSubsReady((s) => ({ ...s, forge: true }));
+    };
     const unsubs = [
       subscribeSubjects(user.uid, (data) => { setSubjects(data); setSubsReady((s) => ({ ...s, subjects: true })); }),
-      subscribeForgeSubjects(user.uid, (data) => { setForgeSubjects(data); setSubsReady((s) => ({ ...s, forge: true })); }),
+      subscribeForgeSubjects(user.uid, (data) => { setForgeSubjects(data); setSubsReady((s) => ({ ...s, forge: true })); }, onForgeError),
       subscribeTimetables(user.uid, (data) => { setTimetables(data); setSubsReady((s) => ({ ...s, timetables: true })); }),
     ];
+    // subscribeSubjects error callback not yet supported – use wrapper try
     return () => unsubs.forEach((fn) => fn?.());
   }, [user?.uid]);
 
@@ -133,7 +146,7 @@ export function ProfilePage() {
       setSaveStatus("saved");
       saveTimeoutRef.current = window.setTimeout(() => setSaveStatus(""), 2000);
     } catch (error) {
-      console.error("Error saving profile:", error);
+      console.error("[ProfilePage] saving profile failed", { code: error?.code });
       setSaveStatus("error");
       saveTimeoutRef.current = window.setTimeout(() => setSaveStatus(""), 3000);
       throw error;
@@ -159,16 +172,41 @@ export function ProfilePage() {
 
   const shareProfile = () => {
     const url = `${window.location.origin}/profile`;
-    navigator.clipboard.writeText(url);
-    window.alert(t("profile.link_copied"));
+    try {
+      navigator.clipboard?.writeText(url)?.catch?.(() => {});
+    } catch {}
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 2500);
   };
 
   const joinedDate = profile.createdAt?.toDate
     ? profile.createdAt.toDate().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })
     : null;
 
+  async function handleLinkGoogle() {
+    setGoogleError(""); setGoogleMsg(""); setGoogleBusy(true);
+    try {
+      await linkGoogleAccount();
+      setGoogleMsg("Google account linked. You can now sign in with Google.");
+    } catch (err) { setGoogleError(err.message); }
+    finally { setGoogleBusy(false); }
+  }
+  async function handleUnlinkGoogle() {
+    setGoogleError(""); setGoogleMsg(""); setGoogleBusy(true);
+    try {
+      await unlinkGoogleAccount();
+      setGoogleMsg("Google account unlinked.");
+    } catch (err) { setGoogleError(err.message); }
+    finally { setGoogleBusy(false); }
+  }
+
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-8">
+      {profileError ? (
+        <div className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm font-bold text-warning">
+          We couldn't sync your profile. Please check your connection and refresh.
+        </div>
+      ) : null}
       {/* Save status toast */}
       {saveStatus && (
         <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl border shadow-lg text-sm font-bold transition-all animate-fadeIn ${
@@ -191,9 +229,9 @@ export function ProfilePage() {
       {/* Header Section */}
       <div className="relative rounded-3xl border border-border bg-surface overflow-hidden shadow-sm">
         <div className="h-32 bg-gradient-to-r from-primary to-secondary" />
-        <div className="px-8 pb-8">
-          <div className="relative flex flex-col md:flex-row items-end gap-6 -mt-12">
-            <div className="relative">
+        <div className="px-5 pb-6 sm:px-8 sm:pb-8">
+          <div className="relative -mt-12 flex min-w-0 flex-col items-end gap-6 md:flex-row">
+            <div className="relative shrink-0">
               {(() => {
                 const av = getLeaderAvatar(profile, user?.uid);
                 if (av.type === "image") {
@@ -226,7 +264,7 @@ export function ProfilePage() {
                 <Edit3 size={16} />
               </button>
             </div>
-            <div className="flex-1 mb-2 text-center md:text-left">
+            <div className="mb-2 min-w-0 flex-1 text-center md:text-left">
               <h1 className="text-4xl font-black text-text-primary tracking-tight">
                 {profile.name || profile.email?.split('@')[0] || t("common.learner")}
               </h1>
@@ -238,9 +276,10 @@ export function ProfilePage() {
               <button 
                 onClick={shareProfile}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface text-text-primary font-bold border border-border hover:bg-background transition-colors shadow-sm"
+                aria-live="polite"
               >
                 <Share2 size={18} />
-                {t("profile.share")}
+                {linkCopied ? t("profile.link_copied") : t("profile.share")}
               </button>
             </div>
           </div>
@@ -274,17 +313,17 @@ export function ProfilePage() {
         <div className="lg:col-span-2 space-y-8">
           {/* Top Stats Grid */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <StatsCard 
-              label={t("Leaderboard Level")} 
-              value={level} 
-              icon={Trophy} 
-              color="purple" 
+            <StatsCard
+              label={t("leaderboard.level")}
+              value={level}
+              icon={Trophy}
+              color="purple"
             />
-            <StatsCard 
-              label={t("Rank")} 
-              value={rank} 
-              icon={Award} 
-              color="orange" 
+            <StatsCard
+              label={t("leaderboard.rank")}
+              value={rank}
+              icon={Award}
+              color="orange"
             />
             <StatsCard 
               label={t("dashboard.streak")} 
@@ -561,10 +600,23 @@ export function ProfilePage() {
             </div>
           </div>
 
+          {/* Settings – advanced insights (coming soon) */}
+          <div className="card card-pad">
+            <h3 className="mb-3 flex items-center gap-2 text-text-primary">
+              <Settings size={18} className="text-primary" />
+              Settings
+            </h3>
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
+              <span className="text-sm font-semibold text-text-primary">Advanced insights</span>
+              <span className="badge ml-auto">Coming soon</span>
+            </div>
+            <p className="mt-2 text-xs text-text-muted">Detailed study analytics will appear here when available.</p>
+          </div>
+
           {/* Account Information */}
           <div className="p-6 rounded-3xl border border-border bg-surface shadow-sm">
             <h3 className="text-lg font-black mb-6 flex items-center gap-2 text-text-primary">
-              <Settings size={20} className="text-primary" />
+              <Shield size={20} className="text-primary" />
               {t("profile.account_information")}
             </h3>
             <div className="space-y-3">
@@ -604,6 +656,53 @@ export function ProfilePage() {
                 <KeyRound size={16} />
                 {t("profile.change_password")}
               </button>
+
+              {/* Google account management – Firebase best practice */}
+              <div className="rounded-xl border border-border bg-background p-3 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-widest text-text-muted">Connected accounts</p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border bg-surface border-border text-text-secondary">
+                    <Mail size={12} /> Email/password {hasPasswordProvider ? "✓" : "–"}
+                  </span>
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${isGoogleLinked ? "bg-success/10 border-success/30 text-success" : "bg-surface border-border text-text-muted"}`}>
+                    Google {isGoogleLinked ? "linked ✓" : "not linked"}
+                  </span>
+                </div>
+                {user?.providerData?.length ? (
+                  <p className="text-xs text-text-muted">Your learning data stays linked to your account.</p>
+                ) : null}
+                {googleMsg ? <p className="rounded-lg bg-success/10 p-2 text-xs font-bold text-success">{googleMsg}</p> : null}
+                {googleError ? <p className="rounded-lg bg-status-error/20 p-2 text-xs font-bold text-status-error">{googleError}</p> : null}
+                <div className="flex gap-2">
+                  {!isGoogleLinked ? (
+                    <button
+                      type="button"
+                      onClick={handleLinkGoogle}
+                      disabled={googleBusy}
+                      className="flex-1 rounded-xl bg-primary px-3 py-2 text-sm font-black text-white disabled:opacity-50"
+                    >
+                      {googleBusy ? "Linking..." : "Link Google account"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleUnlinkGoogle}
+                      disabled={googleBusy}
+                      className="flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-bold text-text-secondary disabled:opacity-50"
+                    >
+                      {googleBusy ? "..." : "Unlink Google"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => logout()}
+                    className="rounded-xl border border-border bg-surface px-3 py-2 text-sm font-bold text-text-secondary hover:border-status-error/30 hover:text-status-error"
+                  >
+                    Sign out
+                  </button>
+                </div>
+                <p className="text-xs text-text-muted">Linking keeps all your progress in one place.</p>
+              </div>
             </div>
             <button
               type="button"

@@ -30,7 +30,7 @@ export function validateFile(file) {
 
 export async function uploadTempFile(uid, file) {
   if (!isCloudinaryConfigured()) {
-    throw new Error("Cloudinary is not configured.");
+    throw new Error("Cloudinary storage is not configured. Please check VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET.");
   }
 
   validateFile(file);
@@ -62,11 +62,10 @@ export async function deleteStorageFile(publicId, resourceType = "raw") {
       body: JSON.stringify({ files: [{ publicId, resourceType }] }),
     });
     if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      console.warn("Failed to delete Cloudinary file:", publicId, err.error);
+      console.warn("[storage] failed to delete Cloudinary file");
     }
-  } catch (error) {
-    console.warn("Failed to delete Cloudinary file:", publicId, error.message);
+  } catch {
+    console.warn("[storage] failed to delete Cloudinary file");
   }
 }
 
@@ -74,22 +73,30 @@ export async function uploadAndGetContent(uid, file) {
   validateFile(file);
 
   if (/\.(txt|md|csv|json)$/i.test(file.name)) {
-    const text = await file.text();
-    return { content: text, type: "text", fileInfo: { name: file.name, size: file.size, type: file.type } };
+    try {
+      const text = await file.text();
+      return { content: text, type: "text", fileInfo: { name: file.name, size: file.size, type: file.type } };
+    } catch (error) {
+      throw new Error(`Failed to read file content: ${error.message}`);
+    }
   }
 
   if (!isCloudinaryConfigured()) {
     return {
-      content: `[File: ${file.name}]\nType: ${file.type || "unknown"}\nSize: ${file.size} bytes\nExtract readable concepts from this uploaded document when generating the learning path.`,
+      content: "",
       type: "placeholder",
       fileInfo: { name: file.name, size: file.size, type: file.type },
     };
   }
 
-  const uploaded = await uploadTempFile(uid, file);
-  return {
-    content: `[File: ${file.name}]\nType: ${file.type || "unknown"}\nSize: ${file.size} bytes`,
-    type: "binary",
-    fileInfo: uploaded,
-  };
+  try {
+    const uploaded = await uploadTempFile(uid, file);
+    return {
+      content: `[File: ${file.name}]\nType: ${file.type || "unknown"}\nSize: ${file.size} bytes`,
+      type: "binary",
+      fileInfo: uploaded,
+    };
+  } catch (error) {
+    throw new Error(`File upload failed: ${error.message}`);
+  }
 }

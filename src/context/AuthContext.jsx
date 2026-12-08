@@ -1,10 +1,19 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import {
+  EmailAuthProvider,
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  fetchSignInMethodsForEmail,
+  linkWithCredential,
+  linkWithPopup,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
+  unlink,
   updatePassword,
   updateProfile,
 } from "firebase/auth";
@@ -13,10 +22,17 @@ import { auth, db, isFirebaseConfigured } from "../config/firebase.js";
 import { readLocalUser, writeLocalUser } from "../services/localStore.js";
 import { signOutLocalUser } from "../services/localStore.js";
 import i18n from "../i18n/index.js";
+import { getUserFriendlyMessage, isNetworkError } from "../utils/networkErrors.js";
 
 const AuthContext = createContext(null);
 
 const PLACEHOLDER_NAME = "Lock-on Learner";
+
+// P51 2.1: local-demo profiles exist ONLY in development builds. A
+// production build without backend configuration must never mint a demo
+// user — it shows the service-unavailable screen instead.
+const isDemoAllowed = import.meta.env.DEV;
+export const serviceUnavailable = !isFirebaseConfigured && !isDemoAllowed;
 
 const FATAL_AUTH_ERRORS = new Set([
   "auth/user-token-expired",
@@ -60,55 +76,91 @@ function createUserProfile(user, name) {
   };
 }
 
+async function syncPublicProjection(user, data) {
+  // Beta 1.9 Stage A3: maintain users_public (leaderboard-safe fields only).
+  // Never includes email, isAdmin, role, or school internals.
+  try {
+    const pubRef = doc(db, "users_public", user.uid);
+    await setDoc(
+      pubRef,
+      {
+        name: data.name || "",
+        username: data.username || "",
+        displayName: data.name || "",
+        avatarUrl: data.avatarUrl || "",
+        avatarIcon: data.avatarIcon || "",
+        xp: typeof data.xp === "number" ? data.xp : 0,
+        energy: typeof data.energy === "number" ? data.energy : 0,
+        totalScore: typeof data.totalScore === "number" ? data.totalScore : 0,
+        grade: data.grade || "",
+        curriculum: data.curriculum || "",
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true },
+    );
+  } catch (error) {
+    // Non-fatal: private profile still works; leaderboard entry may lag.
+    console.warn("[AuthContext] users_public sync failed", { code: error?.code });
+  }
+}
+
 async function ensureUserDocument(user, name) {
   if (!db) return false;
-
-  const userPath = `users/${user?.uid}`;
 
   try {
     const userRef = doc(db, "users", user.uid);
     const snapshot = await getDoc(userRef);
 
     if (!snapshot.exists()) {
-      await setDoc(userRef, createUserProfile(user, name));
+      const fresh = createUserProfile(user, name);
+      await setDoc(userRef, fresh);
+      await syncPublicProjection(user, fresh);
+      // Beta 1.9 Stage E: best-effort Academy self-enrolment via server route.
+      try {
+        const token = await user.getIdToken?.();
+        if (token) {
+          await fetch("/api/enroll-academy", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => {});
+        }
+      } catch {}
       return true;
     }
 
     const data = snapshot.data();
     const patch = {};
 
-    // Core Identity
     if (!data.name) patch.name = name || user.displayName || user.email?.split('@')[0] || PLACEHOLDER_NAME;
     if (!data.email) patch.email = user.email;
     if (!data.username) patch.username = user.email?.split('@')[0] || "learner";
 
-    // Migrate role -> isAdmin
-    if (data.role === "admin" && data.isAdmin !== true) {
-      patch.isAdmin = true;
-    }
+    // NOTE (Beta 2.0 Stage 0.2): no client-side isAdmin/role backfill here.
+    // Rules deny owner writes to protected fields; role=='admin' already
+    // grants everything (isAdmin() + canAccessAdmin check role too), and
+    // scripts/admin-bootstrap.mjs sets both fields via the Admin SDK.
 
-    // If the display name is the placeholder, treat as incomplete onboarding
-    if (data.name === PLACEHOLDER_NAME) {
+    if (data.name === PLACEHOLDER_NAME && data.onboardingCompleted === undefined) {
       patch.onboardingCompleted = false;
     }
 
-    // Gamification Defaults
     if (typeof data.xp !== "number") patch.xp = 0;
     if (typeof data.energy !== "number") patch.energy = 0;
     if (typeof data.streak !== "number") patch.streak = 0;
+    if (typeof data.currentStreak !== "number") patch.currentStreak = data.streak || 0;
+    if (typeof data.bestStreak !== "number") patch.bestStreak = data.streak || 0;
+    if (typeof data.lastCompletedDate !== "string" && !(data.lastCompletedDate && typeof data.lastCompletedDate.toDate === "function")) patch.lastCompletedDate = null;
     if (typeof data.totalStudyHours !== "number") patch.totalStudyHours = 0;
     if (typeof data.completedLessons !== "number") patch.completedLessons = 0;
     const expectedTotal = (data.xp || 0) + (data.energy || 0) * 100;
     if (typeof data.totalScore !== "number" || data.totalScore !== expectedTotal) patch.totalScore = expectedTotal;
 
-    // Data Structures
     if (!Array.isArray(data.completedTests)) patch.completedTests = [];
     if (!Array.isArray(data.completedUnits)) patch.completedUnits = [];
     if (!Array.isArray(data.favoriteSubjects)) patch.favoriteSubjects = [];
     if (typeof data.activity !== "object" || data.activity === null) patch.activity = {};
     if (!("lastTestAttempt" in data)) patch.lastTestAttempt = null;
 
-    // Profile Settings
     if (data.bio === undefined) patch.bio = "";
     if (data.goals === undefined) patch.goals = "";
     if (data.grade === undefined) patch.grade = "";
@@ -119,7 +171,6 @@ async function ensureUserDocument(user, name) {
     if (data.avatarIcon === undefined) patch.avatarIcon = "";
     if (data.hasCustomAvatar === undefined) patch.hasCustomAvatar = false;
 
-    // Onboarding
     if (data.onboardingCompleted === undefined) patch.onboardingCompleted = false;
     if (data.referralSource === undefined) patch.referralSource = "";
 
@@ -128,32 +179,76 @@ async function ensureUserDocument(user, name) {
       await setDoc(userRef, patch, { merge: true });
     }
 
+    await syncPublicProjection(user, { ...data, ...patch });
+
     return true;
   } catch (error) {
-    console.error(
-      "[AuthContext] Firestore operation failed while ensuring the user document.",
-      {
-        uid: user?.uid,
-        path: userPath,
-        code: error?.code,
-        message: error?.message ?? String(error),
-      },
-    );
+    // P51: diagnostics are code-only — never log UIDs, paths, or messages.
+    const friendly = getUserFriendlyMessage(error, "loading your profile");
+    console.error("[AuthContext] Firestore operation failed while ensuring the user document.", {
+      code: error?.code,
+    });
     return false;
   }
+}
+
+function buildGoogleProvider() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return provider;
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profileError, setProfileError] = useState("");
+  const [authError, setAuthError] = useState("");
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
+      // Production without configuration: no demo user, ever. The app
+      // surfaces the service-unavailable screen (see serviceUnavailable).
+      if (!isDemoAllowed) {
+        setUser(null);
+        setProfile(null);
+        setLoading(false);
+        return undefined;
+      }
       const localUser = readLocalUser();
-      if (localUser) {
-        setUser({ uid: localUser.uid, email: localUser.email, displayName: localUser.name });
-        setProfile(localUser);
+      if (localUser && localUser.uid) {
+        const defaultProfile = {
+          uid: localUser.uid,
+          name: localUser.name || "Local learner",
+          email: localUser.email || "local@example.com",
+          username: localUser.email?.split('@')[0] || "locallearner",
+          bio: localUser.bio || "",
+          avatarUrl: localUser.avatarUrl || "",
+          avatarIcon: localUser.avatarIcon || "",
+          hasCustomAvatar: localUser.hasCustomAvatar ?? false,
+          isAdmin: localUser.isAdmin ?? false,
+          xp: typeof localUser.xp === "number" ? localUser.xp : 120,
+          energy: typeof localUser.energy === "number" ? localUser.energy : 85,
+          totalScore: typeof localUser.totalScore === "number" ? localUser.totalScore : 12000,
+          streak: typeof localUser.streak === "number" ? localUser.streak : 5,
+          totalStudyHours: typeof localUser.totalStudyHours === "number" ? localUser.totalStudyHours : 8,
+          completedLessons: Array.isArray(localUser.completedLessons) ? localUser.completedLessons : 14,
+          completedTests: Array.isArray(localUser.completedTests) ? localUser.completedTests : [],
+          completedUnits: Array.isArray(localUser.completedUnits) ? localUser.completedUnits : [],
+          lastTestAttempt: localUser.lastTestAttempt || null,
+          goals: localUser.goals || "Stay consistent",
+          grade: localUser.grade || "11",
+          curriculum: localUser.curriculum || "GCSE",
+          favoriteSubjects: Array.isArray(localUser.favoriteSubjects) ? localUser.favoriteSubjects : ["Maths", "Science"],
+          theme: localUser.theme || "system",
+          activity: typeof localUser.activity === "object" && localUser.activity !== null ? localUser.activity : {},
+          onboardingCompleted: localUser.onboardingCompleted ?? true,
+          referralSource: localUser.referralSource || "local-demo",
+          createdAt: localUser.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        setProfile(defaultProfile);
+        setUser({ uid: defaultProfile.uid, email: defaultProfile.email, displayName: defaultProfile.name });
         setLoading(false);
         return undefined;
       }
@@ -198,20 +293,29 @@ export function AuthProvider({ children }) {
     return onAuthStateChanged(
       auth,
       async (firebaseUser) => {
+        setAuthError("");
         setUser(firebaseUser);
         if (firebaseUser) {
-          await ensureUserDocument(firebaseUser);
+          const ok = await ensureUserDocument(firebaseUser);
+          if (!ok) {
+            setProfileError(getUserFriendlyMessage({ code: "unavailable", message: "Could not load your profile." }, "loading your profile"));
+          } else {
+            setProfileError("");
+          }
         } else {
           setProfile(null);
+          setProfileError("");
         }
         setLoading(false);
       },
-      (authError) => {
-        console.error(
-          "[AuthContext] Firebase Auth observer reported an error. If this repeats, check the Firebase API key, authorized domains, and that the sign-in provider is enabled.",
-          { code: authError?.code, message: authError?.message ?? String(authError) },
-        );
-        if (authError?.code && FATAL_AUTH_ERRORS.has(authError.code)) {
+      (authErr) => {
+        const friendly = getUserFriendlyMessage(authErr, "checking auth");
+        // P51: diagnostics are code-only — never log messages.
+        console.error("[AuthContext] Firebase Auth observer reported an error.", {
+          code: authErr?.code,
+        });
+        setAuthError(friendly);
+        if (authErr?.code && FATAL_AUTH_ERRORS.has(authErr.code)) {
           signOutLocalUser();
           setUser(null);
           setProfile(null);
@@ -222,7 +326,6 @@ export function AuthProvider({ children }) {
     );
   }, []);
 
-  // Apply theme whenever profile changes
   useEffect(() => {
     if (!profile?.theme) return;
     const root = document.documentElement;
@@ -231,13 +334,11 @@ export function AuthProvider({ children }) {
     } else if (profile.theme === "light") {
       root.classList.remove("dark");
     } else {
-      // system preference
       const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       root.classList.toggle("dark", prefersDark);
     }
   }, [profile?.theme]);
 
-  // Apply preferredLanguage whenever profile changes (login, snapshot update)
   useEffect(() => {
     if (profile?.preferredLanguage) {
       i18n.changeLanguage(profile.preferredLanguage);
@@ -246,22 +347,21 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!user || !db || loading) return undefined;
-    const userPath = `users/${user.uid}`;
+    // Clear previous error on uid change
+    setProfileError("");
     return onSnapshot(
       doc(db, "users", user.uid),
       (snapshot) => {
+        setProfileError("");
         setProfile(snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null);
       },
       (snapshotError) => {
-        console.error(
-          "[AuthContext] Firestore user profile subscription failed.",
-          {
-            uid: user.uid,
-            path: userPath,
-            code: snapshotError?.code,
-            message: snapshotError?.message ?? String(snapshotError),
-          },
-        );
+        // P51: diagnostics are code-only — never log UIDs, paths, or messages.
+        const friendly = getUserFriendlyMessage(snapshotError, "syncing your profile");
+        console.error("[AuthContext] Firestore user profile subscription failed.", {
+          code: snapshotError?.code,
+        });
+        setProfileError(friendly);
       },
     );
   }, [user, loading]);
@@ -272,8 +372,16 @@ export function AuthProvider({ children }) {
       profile,
       loading,
       isFirebaseConfigured,
+      serviceUnavailable,
+      profileError,
+      authError,
+      linkedProviders: user?.providerData?.map((p) => p.providerId) || [],
+      isGoogleLinked: !!user?.providerData?.some((p) => p.providerId === GoogleAuthProvider.PROVIDER_ID),
+      hasPasswordProvider: !!user?.providerData?.some((p) => p.providerId === "password"),
       async login(email, password) {
         if (!auth || !isFirebaseConfigured) {
+          // Production without configuration cannot sign anyone in.
+          if (!isDemoAllowed) throw new Error("Service unavailable. Please try again later.");
           const demoProfile = {
             uid: "local-demo-user",
             name: email?.split("@")[0] || "Local learner",
@@ -313,6 +421,8 @@ export function AuthProvider({ children }) {
       },
       async register(name, email, password) {
         if (!auth || !isFirebaseConfigured) {
+          // Production without configuration cannot register anyone.
+          if (!isDemoAllowed) throw new Error("Service unavailable. Please try again later.");
           const demoProfile = {
             uid: "local-demo-user",
             name: name || email?.split("@")[0] || "Local learner",
@@ -352,6 +462,103 @@ export function AuthProvider({ children }) {
         await updateProfile(result.user, { displayName: name });
         await ensureUserDocument(result.user, name);
       },
+      async signInWithGoogle() {
+        if (!auth || !isFirebaseConfigured) {
+          throw new Error("Google sign-in is unavailable right now. Please try again later.");
+        }
+        const provider = buildGoogleProvider();
+        try {
+          const result = await signInWithPopup(auth, provider);
+          await ensureUserDocument(result.user);
+          return result;
+        } catch (error) {
+          // Firebase best-practice: account-exists-with-different-credential
+          if (error?.code === "auth/account-exists-with-different-credential") {
+            const pendingCred = GoogleAuthProvider.credentialFromError(error);
+            const email = error?.customData?.email || error?.email || "";
+            // Surface to caller so it can prompt for password and link
+            const linkError = new Error(
+              "An account already exists with this email. Please sign in with your password to link Google."
+            );
+            linkError.code = "auth/account-exists-with-different-credential";
+            linkError.email = email;
+            linkError.credential = pendingCred;
+            // Also help caller know methods
+            try {
+              if (email) {
+                const methods = await fetchSignInMethodsForEmail(auth, email);
+                linkError.methods = methods;
+              }
+            } catch {}
+            throw linkError;
+          }
+          // Popup blocked / closed etc – surface friendly message
+          if (error?.code === "auth/popup-blocked" || error?.code === "auth/popup-closed-by-user" || error?.code === "auth/cancelled-popup-request") {
+            throw error;
+          }
+          // Network – give friendly hint
+          if (isNetworkError(error)) {
+            const friendly = getUserFriendlyMessage(error, "Google Sign-In");
+            const e = new Error(friendly);
+            e.code = error.code;
+            e.cause = error;
+            throw e;
+          }
+          throw error;
+        }
+      },
+      async completeGoogleLinkWithPassword(email, password, pendingCredential) {
+        // Firebase best-practice: sign into existing account first, then linkWithCredential()
+        if (!auth || !isFirebaseConfigured) throw new Error("Firebase not configured.");
+        // pendingCredential may be OAuthCredential from GoogleAuthProvider.credentialFromError
+        let credential = pendingCredential;
+        if (!credential) throw new Error("Missing Google credential. Please retry Google sign-in.");
+        // Sign in with password (existing account) – preserves UID / Firestore doc
+        const userCred = await signInWithEmailAndPassword(auth, email, password);
+        // Link Google provider – same UID, no second Firestore doc
+        await linkWithCredential(userCred.user, credential);
+        await ensureUserDocument(userCred.user);
+        return userCred;
+      },
+      async linkGoogleAccount() {
+        if (!auth?.currentUser) throw new Error("Not authenticated.");
+        const provider = buildGoogleProvider();
+        try {
+          // Firebase best-practice for linking while signed in: linkWithPopup preserves UID + all Firestore data
+          const result = await linkWithPopup(auth.currentUser, provider);
+          await ensureUserDocument(result.user);
+          return result;
+        } catch (error) {
+          if (error?.code === "auth/credential-already-in-use" || error?.code === "auth/provider-already-linked") {
+            throw new Error("This Google account is already linked to another user.");
+          }
+          if (isNetworkError(error)) {
+            throw new Error(getUserFriendlyMessage(error, "linking Google"));
+          }
+          throw error;
+        }
+      },
+      async linkGoogleWithCredential(googleCredential) {
+        if (!auth?.currentUser) throw new Error("Not authenticated.");
+        await linkWithCredential(auth.currentUser, googleCredential);
+        await ensureUserDocument(auth.currentUser);
+      },
+      async unlinkGoogleAccount() {
+        if (!auth?.currentUser) throw new Error("Not authenticated.");
+        const providers = auth.currentUser.providerData.map((p) => p.providerId);
+        if (!providers.includes(GoogleAuthProvider.PROVIDER_ID)) {
+          throw new Error("Google is not linked.");
+        }
+        if (providers.length < 2) {
+          throw new Error("Cannot unlink Google: it is your only sign-in method. Add a password first.");
+        }
+        await unlink(auth.currentUser, GoogleAuthProvider.PROVIDER_ID);
+      },
+      async reauthenticateWithPassword(password) {
+        if (!auth?.currentUser?.email) throw new Error("Not authenticated.");
+        const cred = EmailAuthProvider.credential(auth.currentUser.email, password);
+        await reauthenticateWithCredential(auth.currentUser, cred);
+      },
       async resetPassword(email) {
         if (!auth || !isFirebaseConfigured) {
           return;
@@ -369,7 +576,7 @@ export function AuthProvider({ children }) {
         return auth && isFirebaseConfigured ? signOut(auth).catch(() => {}) : undefined;
       },
     }),
-    [loading, profile, user],
+    [loading, profile, user, profileError, authError],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

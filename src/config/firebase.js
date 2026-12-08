@@ -27,15 +27,24 @@ const missingKeys = REQUIRED_KEYS.filter((key) => !firebaseConfig[key]);
 export const isFirebaseConfigured = missingKeys.length === 0;
 
 if (typeof window !== "undefined" && !isFirebaseConfigured) {
-  console.warn(
-    "[firebase] Firebase is NOT fully configured. Missing environment variables: " +
-      missingKeys.join(", ") +
-      ". Set VITE_FIREBASE_* in your .env file. The app will run in local demo mode.",
-  );
+  // Development builds get the actionable detail; production builds get a
+  // generic line so variable names never reach end users.
+  if (import.meta.env.DEV) {
+    console.warn(
+      "[firebase] Firebase is NOT fully configured. Missing: " +
+        missingKeys.join(", ") +
+        ". Set VITE_FIREBASE_* in your .env file. The app will run in local demo mode.",
+    );
+  } else {
+    console.warn("[firebase] Backend configuration is incomplete. Showing the unavailable screen.");
+  }
 }
 
 export const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getFirestore(app) : null;
-export const functions = app ? getFunctions(app) : null;
+// Explicit region must match deployed function region (us-central1).
+// onCall functions handle CORS automatically; frontend MUST use httpsCallable (not fetch)
+// to avoid preflight failures against the callable endpoint.
+export const functions = app ? getFunctions(app, "us-central1") : null;
 export const storage = app ? getStorage(app) : null;

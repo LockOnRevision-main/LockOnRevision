@@ -2,7 +2,7 @@ import { db, isFirebaseConfigured } from "../config/firebase.js";
 import { emitScoreChanged } from "./forgeEvents.js";
 import { calculateUnitReward } from "./energyService.js";
 
-import { doc, updateDoc, increment, serverTimestamp, arrayUnion, arrayRemove, getDocs, getDoc, query, orderBy, collection, limit } from "firebase/firestore";
+import { doc, updateDoc, increment, serverTimestamp, arrayUnion, arrayRemove, getDocs, getDoc, query, orderBy, collection, limit, setDoc } from "firebase/firestore";
 
 const ADMIN_FIELDS = new Set(["isAdmin", "role"]);
 
@@ -13,24 +13,18 @@ function stripAdminFields(obj) {
   return cleaned;
 }
 
+async function touchPublicScore(uid, patch) {
+  // Beta 1.9 Stage A3: keep users_public leaderboard scores fresh.
+  // Best-effort; failures never break the learning write.
+  try {
+    await setDoc(doc(db, "users_public", uid), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+  } catch {}
+}
 export async function fetchLeaderboard(limitCount = 50) {
-  if (!isFirebaseConfigured) {
-    const { readLocalState } = await import("./localStore.js");
-    const state = readLocalState();
-    const users = Object.entries(state.users || {}).map(([uid, data]) => stripAdminFields({
-      id: uid,
-      ...data.profile,
-      xp: data.xp ?? data.profile?.xp ?? 0,
-      energy: data.energy ?? data.profile?.energy ?? 0,
-      totalScore: data.totalScore ?? data.profile?.totalScore ?? 0,
-    }));
-    return users.sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0)).slice(0, limitCount);
-  }
-  if (!db) throw new Error("Firebase is not configured.");
-  const usersSnap = await getDocs(
-    query(collection(db, "users"), orderBy("totalScore", "desc"), limit(limitCount))
-  );
-  return usersSnap.docs.map(doc => stripAdminFields({ id: doc.id, ...doc.data() }));
+  // Deprecated path — delegate to leaderboardService for consistent ranking; kept for backward compat
+  const { getTopLeaderboardUsers } = await import("./leaderboardService.js");
+  const ranked = await getTopLeaderboardUsers();
+  return ranked.slice(0, limitCount);
 }
 
 export function calculateTotalScore(profile) {
@@ -48,7 +42,7 @@ export const TESTS = [
 ];
 
 export async function completeMockTest(uid, testId, score) {
-  if (!db) throw new Error("Firebase is not configured.");
+  if (!db) throw new Error("We couldn't save your progress. Please try again.");
   const test = TESTS.find(t => t.id === testId);
   if (!test) throw new Error("Test not found.");
 
@@ -66,11 +60,12 @@ export async function completeMockTest(uid, testId, score) {
   });
 
   emitScoreChanged({ uid, reason: "mock-test", totalChange: earnedTotal });
+  await touchPublicScore(uid, { xp: increment(earnedXp), energy: increment(earnedEnergy), totalScore: increment(earnedTotal) });
   return { earnedEnergy, earnedXp };
 }
 
 export async function completeUnit(uid, unitId, profile = {}) {
-  if (!db) throw new Error("Firebase is not configured.");
+  if (!db) throw new Error("We couldn't save your progress. Please try again.");
   
   const userRef = doc(db, "users", uid);
   const userSnap = await getDoc(userRef);
@@ -93,6 +88,7 @@ export async function completeUnit(uid, unitId, profile = {}) {
   });
   
   emitScoreChanged({ uid, reason: "complete-unit", totalChange: earnedTotal });
+  await touchPublicScore(uid, { xp: increment(earnedXp), energy: increment(earnedEnergy), totalScore: increment(earnedTotal) });
   return { earnedEnergy, earnedXp };
 }
 
@@ -111,7 +107,7 @@ export async function updateUserProfile(uid, updates) {
     }));
     return;
   }
-  if (!db) throw new Error("Firebase is not configured.");
+  if (!db) throw new Error("We couldn't save your changes. Please try again.");
   const userRef = doc(db, "users", uid);
   const safeUpdates = Object.fromEntries(
     Object.entries(updates).filter(([key]) => PROFILE_ALLOWED_FIELDS.includes(key)),
@@ -123,7 +119,7 @@ export async function updateUserProfile(uid, updates) {
 }
 
 export async function trackStudyTime(uid, minutes) {
-  if (!db) throw new Error("Firebase is not configured.");
+  if (!db) throw new Error("We couldn't save your progress. Please try again.");
   const userRef = doc(db, "users", uid);
   const today = new Date().toISOString().split('T')[0];
   
@@ -135,7 +131,7 @@ export async function trackStudyTime(uid, minutes) {
 }
 
 export async function updateGoal(uid, goalId, goalData) {
-  if (!db) throw new Error("Firebase is not configured.");
+  if (!db) throw new Error("We couldn't save your changes. Please try again.");
   const userRef = doc(db, "users", uid);
   
   return updateDoc(userRef, {
@@ -145,7 +141,7 @@ export async function updateGoal(uid, goalId, goalData) {
 }
 
 export async function toggleFavoriteSubject(uid, subjectName, currentlyFavorites) {
-  if (!db) throw new Error("Firebase is not configured.");
+  if (!db) throw new Error("We couldn't save your changes. Please try again.");
   const userRef = doc(db, "users", uid);
   const isFavorited = currentlyFavorites?.includes(subjectName);
   return updateDoc(userRef, {

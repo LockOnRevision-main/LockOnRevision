@@ -1,5 +1,5 @@
-const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || import.meta.env.CLOUDINARY_CLOUD_NAME;
+const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || import.meta.env.CLOUDINARY_UPLOAD_PRESET;
 
 const MAX_RETRIES = 3;
 
@@ -39,14 +39,6 @@ export async function uploadToCloudinary(file, options = {}) {
 
       const data = await response.json();
 
-      console.log('[cloudinary-upload]', JSON.stringify({
-        status: response.status,
-        secure_url: data.secure_url,
-        public_id: data.public_id,
-        resource_type: data.resource_type,
-        type: data.type,
-      }));
-
       if (!response.ok) {
         throw new Error(data.error?.message || `Cloudinary upload failed with status ${response.status}`);
       }
@@ -60,9 +52,12 @@ export async function uploadToCloudinary(file, options = {}) {
       };
     } catch (error) {
       lastError = error;
-      console.warn(`Cloudinary upload attempt ${attempt + 1} failed:`, error.message);
       if (attempt < MAX_RETRIES - 1) {
-        await delay(Math.pow(2, attempt) * 1000);
+        const delayMs = Math.pow(2, attempt) * 1000;
+        console.warn("[cloudinary] upload attempt failed, retrying", { code: error?.code });
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      } else {
+        console.error("[cloudinary] upload failed", { code: error?.code });
       }
     }
   }
