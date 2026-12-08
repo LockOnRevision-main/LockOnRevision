@@ -31,6 +31,7 @@ import acceptInvitation from "../server/handlers/accept-invitation.js";
 import listInvitations from "../server/handlers/list-invitations.js";
 import sendMessage from "../server/handlers/send-message.js";
 import listMessages from "../server/handlers/list-messages.js";
+import listPodcasts from "../server/handlers/list-podcasts.js";
 
 export const ACTIONS = {
   "create-pin": createPin,
@@ -57,6 +58,7 @@ export const ACTIONS = {
   "list-invitations": listInvitations,
   "send-message": sendMessage,
   "list-messages": listMessages,
+  "list-podcasts": listPodcasts,
 };
 
 export default async function handler(req, res) {

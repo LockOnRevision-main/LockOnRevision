@@ -29,6 +29,8 @@ export const AI_LIMITS = {
   "explain-wrong-answer": { maxBodyChars: 20000, maxTextChars: 12000, max: 20, windowMs: 60_000 },
   "generate-daily-challenge": { maxBodyChars: 60000, maxTextChars: 40000, max: 10, windowMs: 60_000 },
   "delete-cloudinary-files": { maxBodyChars: 20000, maxTextChars: 12000, max: 20, windowMs: 60_000 },
+  "generate-podcast-script": { maxBodyChars: 120000, maxTextChars: 80000, max: 5, windowMs: 60_000 },
+  "generate-podcast-audio": { maxBodyChars: 120000, maxTextChars: 80000, max: 5, windowMs: 60_000 },
 };
 
 export function aiBodySize(body) {

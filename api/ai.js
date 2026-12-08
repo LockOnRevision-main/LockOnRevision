@@ -15,6 +15,8 @@ import explainWrongAnswer from "../server/handlers/explain-wrong-answer.js";
 import generateTimetable from "../server/handlers/generate-timetable.js";
 import generateDailyChallenge from "../server/handlers/generate-daily-challenge.js";
 import deleteCloudinaryFiles from "../server/handlers/delete-cloudinary-files.js";
+import generatePodcastScript from "../server/handlers/generate-podcast-script.js";
+import generatePodcastAudio from "../server/handlers/generate-podcast-audio.js";
 
 export const ACTIONS = {
   "ai-status": aiStatus,
@@ -29,6 +31,8 @@ export const ACTIONS = {
   "generate-timetable": generateTimetable,
   "generate-daily-challenge": generateDailyChallenge,
   "delete-cloudinary-files": deleteCloudinaryFiles,
+  "generate-podcast-script": generatePodcastScript,
+  "generate-podcast-audio": generatePodcastAudio,
 };
 
 export default async function handler(req, res) {

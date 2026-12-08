@@ -362,5 +362,26 @@ service cloud.firestore {
       allow read: if false;
       allow write: if false;
     }
+
+    // ============ PODCASTS (AI Podcast Studio) ============
+    // Users own their podcasts: create, read, update own docs only.
+    match /podcasts/{podcastId} {
+      allow read: if signedIn() && request.auth.uid == resource.data.userId;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'language', 'format', 'duration', 'difficulty',
+          'sourceTitle', 'sourceText', 'status', 'audioId',
+          'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'audioId',
+          'audioSegments', 'audioGeneratedAt', 'updatedAt',
+        ]);
+      allow delete: if false;
+    }
   }
 }

@@ -15,6 +15,7 @@ import { LoginPage } from "./pages/LoginPage.jsx";
 import { ProfilePage } from "./pages/ProfilePage.jsx";
 import { TimetablePage } from "./pages/TimetablePage.jsx";
 import { DailyChallengePage } from "./pages/DailyChallengePage.jsx";
+import { PodcastStudioPage } from "./pages/PodcastStudioPage.jsx";
 import { ContactPage, PrivacyPage, TermsPage } from "./pages/LegalPage.jsx";
 import { canAccessAdmin } from "./utils/permissions.js";
 import { useSchoolAccess } from "./hooks/useSchoolAccess.js";
@@ -205,6 +206,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <TimetablePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/podcasts"
+        element={
+          <ProtectedRoute>
+            <PodcastStudioPage />
           </ProtectedRoute>
         }
       />
