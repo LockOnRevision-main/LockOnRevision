@@ -275,7 +275,7 @@ export function PodcastStudioPage() {
             <Mic size={18} className="text-blue-400" />
             <span className="text-blue-400 font-bold uppercase tracking-wider text-xs">{t("podcast.studio")}</span>
           </div>
-          <h1 className="text-4xl sm:text-5xl font-black tracking-tight mb-3">{t("podcast.hero_title")}</h1>
+          <h1 className="text-4xl sm:text-5xl font-black tracking-tight mb-3 drop-shadow-md">{t("podcast.hero_title")}</h1>
           <p className="text-lg sm:text-xl text-slate-300 max-w-2xl mx-auto">{t("podcast.hero_subtitle")}</p>
         </div>
 
@@ -301,13 +301,13 @@ export function PodcastStudioPage() {
         {tab === "create" && (
           <section className="rounded-2xl border border-midnight-700 bg-midnight-800/50 p-6 sm:p-8 shadow-xl">
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-white">{t("podcast.create")}</h2>
+              <h2 className="text-xl font-bold text-white drop-shadow-sm">{t("podcast.create")}</h2>
               {fileError && <span className="text-sm font-bold text-red-400">{fileError}</span>}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="lg:col-span-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
                   {t("podcast.source_material")}
                 </label>
                 <textarea
@@ -334,7 +334,7 @@ export function PodcastStudioPage() {
               <div className="col-span-2 sm:col-span-1">
                 <div className="grid gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">{t("podcast.subject")}</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">{t("podcast.subject")}</label>
                     <input
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
@@ -343,7 +343,7 @@ export function PodcastStudioPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">{t("podcast.topic")}</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">{t("podcast.topic")}</label>
                     <input
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
@@ -352,7 +352,7 @@ export function PodcastStudioPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">{t("podcast.format")}</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">{t("podcast.format")}</label>
                     <div className="flex gap-2">
                       {FORMATS.map((f) => (
                         <button
@@ -371,7 +371,7 @@ export function PodcastStudioPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">{t("podcast.duration")}</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">{t("podcast.duration")}</label>
                     <div className="flex gap-2">
                       {DURATIONS.map((d) => (
                         <button
@@ -390,7 +390,7 @@ export function PodcastStudioPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">{t("podcast.difficulty")}</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">{t("podcast.difficulty")}</label>
                     <div className="flex gap-2">
                       {DIFFICULTIES.map((d) => (
                         <button
@@ -409,7 +409,7 @@ export function PodcastStudioPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">{t("podcast.language")}</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">{t("podcast.language")}</label>
                     <div className="flex gap-2">
                       {LANGUAGES.map((l) => (
                         <button
@@ -438,7 +438,7 @@ export function PodcastStudioPage() {
                 onClick={handleGenerate}
                 className={`w-full py-4 rounded-xl text-xl font-black tracking-tight transition-all disabled:opacity-50 disabled:pointer-events-none ${
                   busy
-                    ? "bg-midnight-700 text-slate-400"
+                    ? "bg-midnight-700 text-slate-300"
                     : "bg-gradient-to-r from-blue-600 to-violet-600 text-white hover:from-blue-500 hover:to-violet-500 shadow-lg shadow-blue-500/25"
                 }`}
               >
@@ -449,7 +449,7 @@ export function PodcastStudioPage() {
                   </span>
                 ) : t("podcast.generate")}
               </button>
-              {stage && <p className="mt-3 text-xs text-slate-400 text-center">{stage}</p>}
+              {stage && <p className="mt-3 text-xs text-slate-300 text-center">{stage}</p>}
               {progress > 0 && (
                 <div className="mt-2 h-1.5 rounded-full bg-midnight-700 overflow-hidden">
                   <div className="h-full bg-blue-500 w-full transition-all duration-300" style={{ width: `${progress}%` }} />
@@ -464,8 +464,8 @@ export function PodcastStudioPage() {
           <section className="rounded-2xl border border-midnight-700 bg-midnight-800/50 p-6 sm:p-8 shadow-xl mb-8">
             <div className="mb-6 flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold text-white">{script.title}</h2>
-                <p className="text-sm text-slate-400">{script.subject} · {script.topic} · {script.durationEstimate} min</p>
+                <h2 className="text-xl font-bold text-white drop-shadow-sm">{script.title}</h2>
+                <p className="text-sm text-slate-300">{script.subject} · {script.topic} · {script.durationEstimate} {t("common.minutes")}</p>
               </div>
             </div>
 
@@ -481,7 +481,7 @@ export function PodcastStudioPage() {
                   {isPlaying ? <Pause size={20} /> : <Play size={20} />}
                 </button>
                 <div className="flex-1">
-                  <div className="flex justify-between text-xs text-slate-400 mb-1">
+                  <div className="flex justify-between text-xs text-slate-300 mb-1">
                     <span>{formatTime(currentTime)}</span>
                     <span>{formatTime(durationTime)}</span>
                   </div>
@@ -496,7 +496,7 @@ export function PodcastStudioPage() {
                     className="w-full accent-blue-500 h-1 bg-midnight-700 rounded-lg appearance-none cursor-pointer"
                   />
                 </div>
-                <div className="flex gap-2 text-slate-400">
+                <div className="flex gap-2 text-slate-300">
                   <button type="button" onClick={() => skip(-15)} className="p-2 hover:text-white transition-colors" aria-label={t("podcast.skip_backward")}>
                     <RotateCcw size={18} />
                   </button>
@@ -542,11 +542,11 @@ export function PodcastStudioPage() {
         {/* My Podcasts List */}
         {tab === "my_podcasts" && !script && (
           <section className="rounded-2xl border border-midnight-700 bg-midnight-800/50 p-6 sm:p-8 shadow-xl">
-            <h2 className="text-xl font-bold text-white mb-6">{t("podcast.my_podcasts")}</h2>
+            <h2 className="text-xl font-bold text-white drop-shadow-sm mb-6">{t("podcast.my_podcasts")}</h2>
             {podcasts.length === 0 ? (
               <div className="text-center py-12">
-                <MicOff size={48} className="mx-auto text-slate-600 mb-4" />
-                <p className="text-slate-400">{t("podcast.no_podcasts")}</p>
+                <MicOff size={48} className="mx-auto text-slate-500 mb-4" />
+                <p className="text-slate-300">{t("podcast.no_podcasts")}</p>
               </div>
             ) : (
               <div className="grid gap-4">
@@ -554,7 +554,7 @@ export function PodcastStudioPage() {
                   <div key={p.id} className="rounded-xl border border-midnight-700 bg-midnight-900/50 p-4 flex items-center justify-between group">
                     <div className="flex-1">
                       <h3 className="font-bold text-white group-hover:text-blue-400 transition-colors">{p.title}</h3>
-                      <p className="text-xs text-slate-400">{p.subject} · {p.topic} · {p.durationEstimate} min</p>
+                      <p className="text-xs text-slate-300">{p.subject} · {p.topic} · {p.durationEstimate} {t("common.minutes")}</p>
                     </div>
                     <button
                       type="button"
@@ -573,11 +573,11 @@ export function PodcastStudioPage() {
         {/* Recently Played */}
         {tab === "recently_played" && (
           <section className="rounded-2xl border border-midnight-700 bg-midnight-800/50 p-6 sm:p-8 shadow-xl">
-            <h2 className="text-xl font-bold text-white mb-6">{t("podcast.recently_played")}</h2>
+            <h2 className="text-xl font-bold text-white drop-shadow-sm mb-6">{t("podcast.recently_played")}</h2>
             {recent.length === 0 ? (
               <div className="text-center py-12">
-                <Clock size={48} className="mx-auto text-slate-600 mb-4" />
-                <p className="text-slate-400">{t("podcast.no_recent")}</p>
+                <Clock size={48} className="mx-auto text-slate-500 mb-4" />
+                <p className="text-slate-300">{t("podcast.no_recent")}</p>
               </div>
             ) : (
               <div className="grid gap-4">
@@ -585,7 +585,7 @@ export function PodcastStudioPage() {
                   <div key={p.id} className="rounded-xl border border-midnight-700 bg-midnight-900/50 p-4 flex items-center justify-between group">
                     <div className="flex-1">
                       <h3 className="font-bold text-white group-hover:text-blue-400 transition-colors">{p.title}</h3>
-                      <p className="text-xs text-slate-400">{p.subject} · {p.topic}</p>
+                      <p className="text-xs text-slate-300">{p.subject} · {p.topic}</p>
                     </div>
                     <button
                       type="button"
@@ -604,11 +604,11 @@ export function PodcastStudioPage() {
         {/* Saved Podcasts */}
         {tab === "saved_podcasts" && (
           <section className="rounded-2xl border border-midnight-700 bg-midnight-800/50 p-6 sm:p-8 shadow-xl">
-            <h2 className="text-xl font-bold text-white mb-6">{t("podcast.saved_podcasts")}</h2>
+            <h2 className="text-xl font-bold text-white drop-shadow-sm mb-6">{t("podcast.saved_podcasts")}</h2>
             {saved.length === 0 ? (
               <div className="text-center py-12">
-                <Save size={48} className="mx-auto text-slate-600 mb-4" />
-                <p className="text-slate-400">{t("podcast.no_saved")}</p>
+                <Save size={48} className="mx-auto text-slate-500 mb-4" />
+                <p className="text-slate-300">{t("podcast.no_saved")}</p>
               </div>
             ) : (
               <div className="grid gap-4">
@@ -616,7 +616,7 @@ export function PodcastStudioPage() {
                   <div key={p.id} className="rounded-xl border border-midnight-700 bg-midnight-900/50 p-4 flex items-center justify-between group">
                     <div className="flex-1">
                       <h3 className="font-bold text-white group-hover:text-blue-400 transition-colors">{p.title}</h3>
-                      <p className="text-xs text-slate-400">{p.subject} · {p.topic}</p>
+                      <p className="text-xs text-slate-300">{p.subject} · {p.topic}</p>
                     </div>
                     <div className="flex gap-2">
                       <button
