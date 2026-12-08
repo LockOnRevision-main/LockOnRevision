@@ -1,5 +1,5 @@
 import {
-  Mic, Play, Pause, SkipForward, SkipBackward, Download, Trash2,
+  Mic, Play, Pause, RotateCcw, RotateCw, Download, Trash2,
   Save, Clock, GraduationCap, FileText, MicOff, Volume2, VolumeX,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -498,10 +498,10 @@ export function PodcastStudioPage() {
                 </div>
                 <div className="flex gap-2 text-slate-400">
                   <button type="button" onClick={() => skip(-15)} className="p-2 hover:text-white transition-colors" aria-label={t("podcast.skip_backward")}>
-                    <SkipBackward size={18} />
+                    <RotateCcw size={18} />
                   </button>
                   <button type="button" onClick={() => skip(15)} className="p-2 hover:text-white transition-colors" aria-label={t("podcast.skip_forward")}>
-                    <SkipForward size={18} />
+                    <RotateCw size={18} />
                   </button>
                   <button
                     type="button"
