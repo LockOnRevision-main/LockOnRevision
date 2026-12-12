@@ -2,10 +2,11 @@ import {
   Mic, Play, Pause, RotateCcw, RotateCw, Download, Trash2,
   Save, Clock, GraduationCap, FileText, MicOff, Volume2, VolumeX,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Navigate, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext.jsx";
 import { apiFetch } from "../utils/apiFetch.js";
+import { canAccessFeature } from "../lib/featureFlags.js";
 
 const FORMATS = [
   { value: "single", label: "format_single" },
@@ -22,8 +23,12 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 export function PodcastStudioPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const uid = user?.uid;
+
+  if (!canAccessFeature(profile, "podcasts")) {
+    return <Navigate to="/app" replace />;
+  }
 
   const [tab, setTab] = useState("create");
   const [sourceText, setSourceText] = useState("");
@@ -274,9 +279,15 @@ export function PodcastStudioPage() {
           <div className="inline-flex items-center gap-2 rounded-xl bg-midnight-800/50 border border-midnight-700 px-4 py-2 mb-6">
             <Mic size={18} className="text-blue-400" />
             <span className="text-blue-400 font-bold uppercase tracking-wider text-xs">{t("podcast.studio")}</span>
+            <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-600/20 text-blue-300">
+              {t("admin.beta_access")}
+            </span>
           </div>
           <h1 className="text-4xl sm:text-5xl font-black tracking-tight mb-3 drop-shadow-md">{t("podcast.hero_title")}</h1>
           <p className="text-lg sm:text-xl text-slate-300 max-w-2xl mx-auto">{t("podcast.hero_subtitle")}</p>
+          <p className="mt-4 text-sm text-slate-400 max-w-2xl mx-auto">
+            {t("admin.beta_disclaimer", "You&apos;re exploring an experimental LockOn Revision feature. Your feedback helps us improve it before public release.")}
+          </p>
         </div>
 
         {/* Tabs */}

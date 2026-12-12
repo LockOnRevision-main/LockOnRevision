@@ -32,6 +32,7 @@ import listInvitations from "../server/handlers/list-invitations.js";
 import sendMessage from "../server/handlers/send-message.js";
 import listMessages from "../server/handlers/list-messages.js";
 import listPodcasts from "../server/handlers/list-podcasts.js";
+import setTester from "../server/handlers/set-tester.js";
 
 export const ACTIONS = {
   "create-pin": createPin,
@@ -59,6 +60,7 @@ export const ACTIONS = {
   "send-message": sendMessage,
   "list-messages": listMessages,
   "list-podcasts": listPodcasts,
+  "set-tester": setTester,
 };
 
 export default async function handler(req, res) {

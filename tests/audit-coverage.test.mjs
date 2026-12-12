@@ -31,6 +31,7 @@ const SENSITIVE_ROUTES = [
   "server/handlers/accept-invitation.js",
   "server/handlers/set-permissions.js",
   "server/handlers/send-message.js",
+  "server/handlers/set-tester.js",
 ];
 
 const READ_ONLY_ROUTES = [

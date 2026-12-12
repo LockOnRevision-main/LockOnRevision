@@ -107,6 +107,10 @@
       "destination": "/api/school?action=list-podcasts"
     },
     {
+      "source": "/api/set-tester",
+      "destination": "/api/school?action=set-tester"
+    },
+    {
       "source": "/api/ai-status",
       "destination": "/api/ai?action=ai-status"
     },

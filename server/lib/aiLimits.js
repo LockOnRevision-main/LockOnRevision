@@ -31,6 +31,7 @@ export const AI_LIMITS = {
   "delete-cloudinary-files": { maxBodyChars: 20000, maxTextChars: 12000, max: 20, windowMs: 60_000 },
   "generate-podcast-script": { maxBodyChars: 120000, maxTextChars: 80000, max: 5, windowMs: 60_000 },
   "generate-podcast-audio": { maxBodyChars: 120000, maxTextChars: 80000, max: 5, windowMs: 60_000 },
+  "set-tester": { maxBodyChars: 20000, maxTextChars: 200, max: 10, windowMs: 60_000 },
 };
 
 export function aiBodySize(body) {

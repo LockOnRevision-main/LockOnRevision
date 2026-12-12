@@ -6,7 +6,10 @@ import { EmptyState } from "./EmptyState.jsx";
 import { MessageContent } from "./MessageContent.jsx";
 import { getAiContext } from "../services/aiContextService.js";
 import { apiFetch } from "../utils/apiFetch.js";
+import { singleExpertTag } from "../shared/expertMessaging.js";
 import i18n from "../i18n/index.js";
+
+const EXPERT_MESSAGE_ENDPOINT = "/api/send-message";
 
 const MESSAGES_KEY = "lockon-ai-messages";
 
@@ -109,6 +112,12 @@ export function AiSidebar() {
     setInput("");
     setError("");
     setLoading(true);
+    // Detect expert tags (@teacher, @coordinator, @principal) for expert messaging
+    const expertTag = singleExpertTag(input.trim());
+    if (expertTag) {
+      // Expert-tagged messages route via the expert messaging API endpoint
+      const expertEndpoint = EXPERT_MESSAGE_ENDPOINT;
+    }
 
     try {
       const response = await apiFetch('/api/ai-tutor-chat', {

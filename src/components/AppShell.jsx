@@ -6,7 +6,8 @@ import { AiSidebar } from "./AiSidebar.jsx";
 import { Logo } from "./Logo.jsx";
 import { PasswordInput } from "./PasswordInput.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import { canAccessAdmin } from "../utils/permissions.js";
+import { canAccessAdmin, canAccessTester } from "../utils/permissions.js";
+import { canAccessFeature } from "../lib/featureFlags.js";
 import { useSchoolAccess } from "../hooks/useSchoolAccess.js";
 
 export function AppShell({ children }) {
@@ -14,6 +15,7 @@ export function AppShell({ children }) {
   const { isFirebaseConfigured, changePassword, logout, profile, user } = useAuth();
   const schoolAccess = useSchoolAccess(user?.uid);
   const showAdmin = canAccessAdmin(profile, user?.email) || schoolAccess.staffSchools.length > 0;
+  const canAccessPodcasts = canAccessFeature(profile, "podcasts");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showChangePw, setShowChangePw] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -56,7 +58,9 @@ export function AppShell({ children }) {
             <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
               <NavLink to="/app" className={pill}>{t("nav.dashboard")}</NavLink>
               <NavLink to="/forge" className={pill}><Hammer size={15} /><span>{t("nav.forge")}</span></NavLink>
-              <NavLink to="/podcasts" className={pill}><Mic size={15} /><span>{t("nav.podcasts")}</span></NavLink>
+              {canAccessPodcasts ? (
+                <NavLink to="/podcasts" className={pill}><Mic size={15} /><span>{t("nav.podcasts")}</span></NavLink>
+              ) : null}
               <NavLink to="/timetable" className={pill}><CalendarDays size={15} /><span>{t("nav.timetable")}</span></NavLink>
               <NavLink to="/leaderboard" className={pill}><Trophy size={15} /><span>{t("nav.leaderboard")}</span></NavLink>
               <NavLink to="/profile" className={pill}><User size={15} /><span>{t("nav.profile")}</span></NavLink>
@@ -73,7 +77,9 @@ export function AppShell({ children }) {
           <nav id="mobile-nav" className="flex flex-col gap-2 border-t border-border bg-surface px-4 py-4 lg:hidden" role="navigation" aria-label="Mobile">
             <NavLink to="/app" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}>{t("nav.dashboard")}</NavLink>
             <NavLink to="/forge" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><Hammer size={16}/>{t("nav.forge")}</NavLink>
-            <NavLink to="/podcasts" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><Mic size={16}/>{t("nav.podcasts")}</NavLink>
+            {canAccessPodcasts ? (
+              <NavLink to="/podcasts" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><Mic size={16}/>{t("nav.podcasts")}</NavLink>
+            ) : null}
             <NavLink to="/timetable" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><CalendarDays size={16}/>{t("nav.timetable")}</NavLink>
             <NavLink to="/leaderboard" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><Trophy size={16}/>{t("nav.leaderboard")}</NavLink>
             <NavLink to="/profile" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><User size={16}/>{t("nav.profile")}</NavLink>

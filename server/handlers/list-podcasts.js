@@ -6,6 +6,7 @@
  */
 import { getAdminDb, cors, authedUser, checkRate } from "../lib/schoolServer.js";
 import { assertString } from "../lib/validation.js";
+import { canAccessFeature } from '../../shared/featureFlags.js';
 
 export default async function handler(req, res) {
   cors(res);
@@ -14,6 +15,17 @@ export default async function handler(req, res) {
   const user = await authedUser(req, res);
   if (!user) return;
   if (!checkRate(req, res, "list-podcasts", 30)) return;
+
+  // Feature flag enforcement: only admins and testers can access podcasts
+  const db = await getAdminDb();
+  const userSnap = await db.collection("users").doc(user.uid).get();
+  if (!userSnap.exists) {
+    return res.status(404).json({ error: "User not found." });
+  }
+  const userData = userSnap.data() || {};
+  if (!canAccessFeature(userData, "podcasts")) {
+    return res.status(403).json({ error: "Feature not available." });
+  }
 
   try {
     const { userId, page = 1, pageSize = 20 } = req.body || {};
@@ -24,7 +36,6 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: "You can only list your own podcasts." });
     }
 
-    const db = await getAdminDb();
     const snap = await db.collection("podcasts")
       .where("userId", "==", userId)
       .orderBy("updatedAt", "desc")

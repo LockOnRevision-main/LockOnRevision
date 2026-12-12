@@ -74,6 +74,7 @@ service cloud.firestore {
       return unchanged('createdAt')
         && unchanged('isAdmin')
         && unchanged('role')
+        && unchanged('tester')
         && unchanged('schoolRoles')
         && unchanged('permissions')
         && unchanged('permissionSets')

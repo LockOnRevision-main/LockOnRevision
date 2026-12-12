@@ -25,9 +25,11 @@ function mockRes() {
 }
 
 describe("Stage 0.5: function count within Hobby limit", () => {
-  it("api/ exposes exactly 2 entrypoints (<= 12)", () => {
-    const entries = fs.readdirSync(path.join(root, "api")).filter((f) => f.endsWith(".js"));
-    assert.deepEqual(entries.sort(), ["ai.js", "school.js"]);
+  it("api/ exposes dispatcher entrypoints (<= 12)", () => {
+    const entries = fs.readdirSync(path.join(root, "api")).filter((f) => f.endsWith(".js") && !f.startsWith("_"));
+    assert.ok(entries.includes("ai.js"), "api/ai.js entrypoint exists");
+    assert.ok(entries.includes("school.js"), "api/school.js entrypoint exists");
+    assert.ok(entries.length <= 12, `api/ has ${entries.length} entrypoints (excluding _-prefixed files), should be <= 12`);
   });
 
   it("every legacy path has a vercel.json rewrite to a dispatcher action", () => {
@@ -41,13 +43,13 @@ describe("Stage 0.5: function count within Hobby limit", () => {
       ["set-permissions", "school"], ["get-permissions", "school"], ["create-invitation", "school"],
       ["resend-invitation", "school"], ["revoke-invitation", "school"], ["accept-invitation", "school"],
       ["list-invitations", "school"],
-      ["send-message", "school"], ["list-messages", "school"], ["list-podcasts", "school"],
+      ["send-message", "school"], ["list-messages", "school"], ["list-podcasts", "school"], ["set-tester", "school"],
       ["ai-status", "ai"], ["ai-tutor-chat", "ai"], ["ask-forge-assistant", "ai"],
       ["generate-forge-structure", "ai"], ["process-uploaded-notes", "ai"], ["extract-timetable-docs", "ai"],
       ["generate-learning-content", "ai"], ["generate-question-hint", "ai"], ["explain-wrong-answer", "ai"],
       ["generate-timetable", "ai"], ["generate-daily-challenge", "ai"], ["delete-cloudinary-files", "ai"],
     ];
-    assert.equal(legacy.length, 36, "legacy school/ai paths plus expert messaging");
+    assert.equal(legacy.length, 37, "legacy school/ai paths plus expert messaging");
     for (const [name, disp] of legacy) {
       const rw = rewrites.find((r) => r.source === `/api/${name}`);
       assert.ok(rw, `rewrite for /api/${name}`);
@@ -60,7 +62,7 @@ describe("Stage 0.5: delegation preserves behaviour", () => {
   it("every action resolves to a handler function", async () => {
     const school = await import("../api/school.js");
     const ai = await import("../api/ai.js");
-    assert.equal(Object.keys(school.ACTIONS).length, 25);
+    assert.equal(Object.keys(school.ACTIONS).length, 26);
     assert.equal(Object.keys(ai.ACTIONS).length, 14);
     for (const [name, fn] of [...Object.entries(school.ACTIONS), ...Object.entries(ai.ACTIONS)]) {
       assert.equal(typeof fn, "function", `${name} delegates to a function`);

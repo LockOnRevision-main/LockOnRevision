@@ -18,6 +18,7 @@ import {
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { auth, db, functions, isFirebaseConfigured } from "../config/firebase.js";
+import { canAccessFeature } from "../lib/featureFlags.js";
 import { deleteForgeSubject, fetchForgeSubjects } from "./forgeService.js";
 import { calculateTotalScore } from "./userService.js";
 import { emitScoreChanged } from "./forgeEvents.js";
@@ -204,6 +205,28 @@ export async function grantLeaderboardReward(uid, { xp = 0, energy = 0, reason =
     emitScoreChanged({ uid, reason: "admin-reward", totalChange: nextTotal - calculateTotalScore({ xp: data.xp || 0, energy: data.energy || 0 }) });
     return { xp: nextXp, energy: nextEnergy, totalScore: nextTotal };
   });
+}
+
+export async function setTester(uid, tester) {
+  if (!db) throw new Error("We couldn't load your data. Please try again.");
+  await requireAdmin();
+  if (typeof uid !== "string" || !uid.trim()) throw new Error("Invalid uid.");
+  if (typeof tester !== "boolean") throw new Error("tester must be a boolean.");
+
+  const userRef = doc(db, "users", uid);
+  const snap = await getDoc(userRef);
+  if (!snap.exists()) throw new Error("User not found.");
+
+  await runTransaction(db, async (transaction) => {
+    const currentSnap = await transaction.get(userRef);
+    if (!currentSnap.exists()) throw new Error("User not found.");
+    const data = currentSnap.data();
+    if (data.tester === tester) return;
+    transaction.update(userRef, { tester, updatedAt: serverTimestamp() });
+  });
+
+  emitScoreChanged({ uid, reason: "tester-set", tester });
+  return { ok: true, uid, tester };
 }
 
 export async function fetchAllForgeSubjects() {

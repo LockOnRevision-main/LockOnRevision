@@ -12,6 +12,7 @@ import { createLogger } from '../lib/forge-integrity.js';
 import { requireAuth } from '../lib/auth.js';
 import { checkAiGuard, aiFailed } from '../lib/aiLimits.js';
 import { assertString } from '../lib/validation.js';
+import { canAccessFeature } from '../../shared/featureFlags.js';
 
 const log = createLogger('generate-podcast-audio');
 
@@ -96,6 +97,20 @@ function arrayBufferToBase64(buf) {
 export default requireAuth(async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!checkAiGuard(req, res, 'generate-podcast-audio')) return;
+
+  const user = req.user;
+  if (!user) return;
+
+  // Feature flag enforcement: only admins and testers can access podcasts
+  const db = await getAdminDb();
+  const userSnap = await db.collection("users").doc(user.uid).get();
+  if (!userSnap.exists) {
+    return res.status(404).json({ error: "User not found." });
+  }
+  const userData = userSnap.data() || {};
+  if (!canAccessFeature(userData, "podcasts")) {
+    return res.status(403).json({ error: "Feature not available." });
+  }
 
   try {
     const { podcastId, segments, format } = req.body || {};
