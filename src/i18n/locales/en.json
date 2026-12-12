@@ -679,8 +679,7 @@
     "beta_access_desc": "Enabled for admins and testers",
     "beta_testers_warning": "Only platform administrators can manage tester status. Changes take effect immediately.",
     "podcasts_enabled": "Enabled",
-    "beta_disclaimer": "You&apos;re exploring an experimental LockOn Revision feature. Your feedback helps us improve it before public release."
-  },
+    "beta_disclaimer": "You&apos;re exploring an experimental LockOn Revision feature. Your feedback helps us improve it before public release.",
     "found_users": "Found {{count}} users.",
     "select_user_first": "Select a user first.",
     "xp_updated": "XP updated. New total score: {{score}}.",
