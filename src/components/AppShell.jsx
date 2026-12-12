@@ -59,7 +59,13 @@ export function AppShell({ children }) {
               <NavLink to="/app" className={pill}>{t("nav.dashboard")}</NavLink>
               <NavLink to="/forge" className={pill}><Hammer size={15} /><span>{t("nav.forge")}</span></NavLink>
               {canAccessPodcasts ? (
-                <NavLink to="/podcasts" className={pill}><Mic size={15} /><span>{t("nav.podcasts")}</span></NavLink>
+                <NavLink to="/podcasts" className={`${pill} relative group`}
+                  data-podcasts="true"
+                >
+                  <Mic size={15} className="group-hover:scale-110 transition-transform" />
+                  <span>{t("nav.podcasts")}</span>
+                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet-500 animate-pulse shadow-[0_0_8px_rgba(236,72,153,0.8)]" />
+                </NavLink>
               ) : null}
               <NavLink to="/timetable" className={pill}><CalendarDays size={15} /><span>{t("nav.timetable")}</span></NavLink>
               <NavLink to="/leaderboard" className={pill}><Trophy size={15} /><span>{t("nav.leaderboard")}</span></NavLink>
@@ -78,7 +84,7 @@ export function AppShell({ children }) {
             <NavLink to="/app" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}>{t("nav.dashboard")}</NavLink>
             <NavLink to="/forge" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><Hammer size={16}/>{t("nav.forge")}</NavLink>
             {canAccessPodcasts ? (
-              <NavLink to="/podcasts" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><Mic size={16}/>{t("nav.podcasts")}</NavLink>
+              <NavLink to="/podcasts" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><Mic size={16} className="text-blue-400"/>{t("nav.podcasts")}</NavLink>
             ) : null}
             <NavLink to="/timetable" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><CalendarDays size={16}/>{t("nav.timetable")}</NavLink>
             <NavLink to="/leaderboard" onClick={()=>setMobileOpen(false)} className={({isActive})=>`rounded-xl px-4 py-3 min-h-[44px] text-sm font-bold flex items-center gap-2 ${isActive ? "bg-primary text-white" : "bg-background text-text-secondary"}`}><Trophy size={16}/>{t("nav.leaderboard")}</NavLink>
