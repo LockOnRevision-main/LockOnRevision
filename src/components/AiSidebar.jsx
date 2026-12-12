@@ -6,7 +6,7 @@ import { EmptyState } from "./EmptyState.jsx";
 import { MessageContent } from "./MessageContent.jsx";
 import { getAiContext } from "../services/aiContextService.js";
 import { apiFetch } from "../utils/apiFetch.js";
-import { singleExpertTag } from "../shared/expertMessaging.js";
+import { singleExpertTag } from "../../shared/expertMessaging.js";
 import i18n from "../i18n/index.js";
 
 const EXPERT_MESSAGE_ENDPOINT = "/api/send-message";
