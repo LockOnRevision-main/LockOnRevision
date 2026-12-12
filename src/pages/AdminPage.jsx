@@ -203,83 +203,85 @@ function AdminAnalyticsPanel({ t, selectedUserId }) {
 
 function BetaTestingPanel({ t, testerUid, setTesterUid, testerValue, setTesterValue, testerBusy, testerStatus, testerError, runSetTester }) {
   return (
-    <section className="grid gap-4 sm:grid-cols-3">
-      <StatCard label={t("admin.beta_testers_count")} value={t("admin.count_unknown")} tone="bg-info/10" />
-      <StatCard label={t("admin.beta_features_enabled")} value={t("admin.podcasts_enabled")} tone="bg-success/10" />
-      <StatCard label={t("admin.beta_access_note")} value={t("admin.beta_access_desc")} tone="bg-warning/10" />
-    </section>
+    <>
+      <section className="grid gap-4 sm:grid-cols-3">
+        <StatCard label={t("admin.beta_testers_count")} value={t("admin.count_unknown")} tone="bg-info/10" />
+        <StatCard label={t("admin.beta_features_enabled")} value={t("admin.podcasts_enabled")} tone="bg-success/10" />
+        <StatCard label={t("admin.beta_access_note")} value={t("admin.beta_access_desc")} tone="bg-warning/10" />
+      </section>
 
-    <section className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
-      <article className="card card-pad">
-        <div className="section-head">
-          <div className="flex items-center gap-3">
-            <span className="icon-tile" style={{ width: "2.25rem", height: "2.25rem" }}><Users size={17} /></span>
-            <div>
-              <p className="eyebrow">{t("admin.beta_testers")}</p>
-              <h2 className="mt-0.5 text-text-primary">{t("admin.manage_testers")}</h2>
-            </div>
-          </div>
-        </div>
-        <p className="mb-3 text-[13px] text-text-secondary">{t("admin.beta_testers_desc")}</p>
-        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-          <input
-            value={testerUid}
-            onChange={(e) => setTesterUid(e.target.value)}
-            placeholder="User ID (Firebase UID)"
-            aria-label="User ID"
-            className="field min-w-0 flex-1 font-mono"
-          />
-          <select
-            value={testerValue ? "true" : "false"}
-            onChange={(e) => setTesterValue(e.target.value === "true")}
-            aria-label="Tester status"
-            className="field shrink-0 sm:max-w-44"
-          >
-            <option value="true">{t("admin.grant_access")}</option>
-            <option value="false">{t("admin.revoke_access")}</option>
-          </select>
-          <button
-            type="button"
-            disabled={testerBusy || !testerUid.trim()}
-            onClick={runSetTester}
-            className="btn-secondary shrink-0"
-          >
-            {testerBusy ? "Updating…" : testerValue ? t("admin.grant_access") : t("admin.revoke_access")}
-          </button>
-        </div>
-        {testerError ? <p className="mt-2 text-xs text-error" role="alert">{testerError}</p> : null}
-        {testerStatus ? <p className="mt-2 text-xs text-success" role="status">{testerStatus}</p> : null}
-        <p className="mt-2 text-[12px] text-text-secondary">
-          {t("admin.beta_testers_warning")}
-        </p>
-      </article>
-
-      <article className="card card-pad">
-        <div className="section-head">
-          <div className="flex items-center gap-3">
-            <span className="icon-tile" style={{ width: "2.25rem", height: "2.25rem" }}><Zap size={17} /></span>
-            <div>
-              <p className="eyebrow">{t("admin.beta_features")}</p>
-              <h2 className="mt-0.5 text-text-primary">{t("admin.experimental_features")}</h2>
-            </div>
-          </div>
-        </div>
-        <p className="mb-3 text-[13px] text-text-secondary">{t("admin.beta_features_desc")}</p>
-        <div className="mt-4 space-y-3">
-          <div className="rounded-xl border border-midnight-700 bg-midnight-800/50 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <h3 className="font-bold text-white">{t("admin.feature_podcasts")}</h3>
-                <p className="text-xs text-slate-400">{t("admin.feature_podcasts_desc")}</p>
+      <section className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        <article className="card card-pad">
+          <div className="section-head">
+            <div className="flex items-center gap-3">
+              <span className="icon-tile" style={{ width: "2.25rem", height: "2.25rem" }}><Users size={17} /></span>
+              <div>
+                <p className="eyebrow">{t("admin.beta_testers")}</p>
+                <h2 className="mt-0.5 text-text-primary">{t("admin.manage_testers")}</h2>
               </div>
-              <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-600/20 text-blue-300">
-                {t("admin.beta_access")}
-              </span>
             </div>
           </div>
-        </div>
-      </article>
-    </section>
+          <p className="mb-3 text-[13px] text-text-secondary">{t("admin.beta_testers_desc")}</p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input
+              value={testerUid}
+              onChange={(e) => setTesterUid(e.target.value)}
+              placeholder="User ID (Firebase UID)"
+              aria-label="User ID"
+              className="field min-w-0 flex-1 font-mono"
+            />
+            <select
+              value={testerValue ? "true" : "false"}
+              onChange={(e) => setTesterValue(e.target.value === "true")}
+              aria-label="Tester status"
+              className="field shrink-0 sm:max-w-44"
+            >
+              <option value="true">{t("admin.grant_access")}</option>
+              <option value="false">{t("admin.revoke_access")}</option>
+            </select>
+            <button
+              type="button"
+              disabled={testerBusy || !testerUid.trim()}
+              onClick={runSetTester}
+              className="btn-secondary shrink-0"
+            >
+              {testerBusy ? "Updating…" : testerValue ? t("admin.grant_access") : t("admin.revoke_access")}
+            </button>
+          </div>
+          {testerError ? <p className="mt-2 text-xs text-error" role="alert">{testerError}</p> : null}
+          {testerStatus ? <p className="mt-2 text-xs text-success" role="status">{testerStatus}</p> : null}
+          <p className="mt-2 text-[12px] text-text-secondary">
+            {t("admin.beta_testers_warning")}
+          </p>
+        </article>
+
+        <article className="card card-pad">
+          <div className="section-head">
+            <div className="flex items-center gap-3">
+              <span className="icon-tile" style={{ width: "2.25rem", height: "2.25rem" }}><Zap size={17} /></span>
+              <div>
+                <p className="eyebrow">{t("admin.beta_features")}</p>
+                <h2 className="mt-0.5 text-text-primary">{t("admin.experimental_features")}</h2>
+              </div>
+            </div>
+          </div>
+          <p className="mb-3 text-[13px] text-text-secondary">{t("admin.beta_features_desc")}</p>
+          <div className="mt-4 space-y-3">
+            <div className="rounded-xl border border-midnight-700 bg-midnight-800/50 p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex-1">
+                  <h3 className="font-bold text-white">{t("admin.feature_podcasts")}</h3>
+                  <p className="text-xs text-slate-400">{t("admin.feature_podcasts_desc")}</p>
+                </div>
+                <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-600/20 text-blue-300">
+                  {t("admin.beta_access")}
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </>
   );
 }
 
