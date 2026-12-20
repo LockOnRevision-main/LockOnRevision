@@ -309,6 +309,43 @@ function LandingPageContent() {
         </div>
       </Section>
 
+      {/* ───── TESTIMONIALS ───── */}
+      <Section className="px-4 py-20 lg:py-28">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mx-auto flex max-w-3xl flex-col gap-3 text-center">
+            <p className="text-sm font-bold uppercase tracking-widest text-primary">{t("testimonials.title")}</p>
+            <h2 className="text-3xl font-black tracking-tight text-text-primary leading-tight sm:text-4xl">
+              {t("landing.admin_capabilities")}
+            </h2>
+          </div>
+          <div className="mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2].map((i) => (
+              <article
+                key={i}
+                className="group relative rounded-2xl border border-border bg-card p-8 shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:border-primary/30"
+              >
+                <div className="relative z-10">
+                  <svg
+                    className="w-10 h-10 rounded-full bg-primary/10 p-2 text-primary mb-4 group-hover:bg-primary/20 transition-colors"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M9 11l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <h3 className="mt-4 text-xl font-bold tracking-tight text-text-primary">{t(`testimonials.testimonial_${i}_name`)}</h3>
+                  <p className="mt-1 text-xs font-medium text-primary">{t(`testimonials.testimonial_${i}_role`)}</p>
+                  <p className="mt-6 leading-relaxed text-text-secondary sm:text-sm">{t(`testimonials.testimonial_${i}`)}</p>
+                </div>
+                <div className="absolute inset-x-4 inset-y-2 h-[80%] w-[90%] rounded-[1.25rem] border border-border/30 bg-surface/50 blur-[10px] -z-10" />
+              </article>
+            ))}
+          </div>
+        </div>
+      </Section>
+
       {/* ───── ADMIN CAPABILITIES ───── */}
       <Section className="mx-auto grid max-w-7xl gap-8 px-6 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:py-28">
         <div>
