@@ -1,74 +1,48 @@
 import { useTranslation } from "react-i18next";
-import { AlertCircle, BookOpen, ChevronRight, Flame, Hammer, Sparkles, Trophy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { updateUserProfile } from "../services/userService.js";
+import { OnboardingProfileSetup } from "./OnboardingProfileSetup.jsx";
+import { OnboardingGuidedTour } from "./OnboardingGuidedTour.jsx";
+import { OnboardingPracticeQuiz } from "./OnboardingPracticeQuiz.jsx";
+import { ArrowRight, Sparkles, X, CheckCircle2 } from "lucide-react";
 
 const PLACEHOLDER_NAME = "Lock-on Learner";
 
-const REFERRAL_OPTIONS = [
-  "Friend", "School", "Teacher", "Discord",
-  "GitHub", "Instagram", "YouTube", "Google Search", "Other",
-];
-
-const WELCOME_FEATURES = [
-  {
-    icon: Hammer,
-    titleKey: "forge.title",
-    descKey: "onboarding.feature_forge_desc",
-    color: "text-primary",
-    bg: "bg-primary/10",
-  },
-  {
-    icon: Trophy,
-    titleKey: "leaderboard.title",
-    descKey: "onboarding.feature_leaderboard_desc",
-    color: "text-warning",
-    bg: "bg-warning/10",
-  },
-  {
-    icon: BookOpen,
-    titleKey: "onboarding.feature_generated_subjects",
-    descKey: "onboarding.feature_generated_subjects_desc",
-    color: "text-status-success",
-    bg: "bg-status-success/10",
-  },
-  {
-    icon: Flame,
-    titleKey: "onboarding.feature_daily_progress",
-    descKey: "onboarding.feature_daily_progress_desc",
-    color: "text-status-error",
-    bg: "bg-status-error/10",
-  },
+const ONBOARDING_STEPS = [
+  { id: "welcome", labelKey: "onboarding.welcome" },
+  { id: "profile", labelKey: "profile_setup_title" },
+  { id: "tour", labelKey: "tour_title" },
+  { id: "quiz", labelKey: "quiz_title" },
+  { id: "complete", labelKey: "setup_complete_title" },
 ];
 
 export function OnboardingWizard() {
   const { t } = useTranslation();
   const { profile, user } = useAuth();
-  const [step, setStep] = useState("name");
-  const [name, setName] = useState("");
-  const [referral, setReferral] = useState("");
+  const [phase, setPhase] = useState("welcome");
   const [saving, setSaving] = useState(false);
-  const [welcomeVisible, setWelcomeVisible] = useState(false);
-  const [nameError, setNameError] = useState("");
 
-  useEffect(() => {
-    const emailPrefix = user?.email?.split('@')[0] || "";
-    const isPlaceholder = profile?.name === PLACEHOLDER_NAME;
-    const existingName = profile?.name && !isPlaceholder ? profile.name : "";
-    setName(existingName || emailPrefix);
-  }, [profile?.name, user?.email]);
+  // If user already completed onboarding, exit immediately
+  const alreadyCompleted =
+    profile?.onboardingCompleted === true && profile?.name && profile.name !== PLACEHOLDER_NAME;
 
-  useEffect(() => {
-    if (step === "welcome") {
-      window.setTimeout(() => setWelcomeVisible(true), 50);
-    }
-  }, [step]);
+  function handleProfileComplete() {
+    setPhase("tour");
+  }
 
-  async function saveToProfile(updates) {
+  function handleTourComplete() {
+    setPhase("quiz");
+  }
+
+  function handleQuizComplete() {
+    setPhase("complete");
+  }
+
+  async function handleSkip() {
     setSaving(true);
     try {
-      await updateUserProfile(user.uid, updates);
+      await updateUserProfile(user.uid, { onboardingCompleted: true });
     } catch {
       // Silently fail — onboarding should not block the user
     } finally {
@@ -76,229 +50,136 @@ export function OnboardingWizard() {
     }
   }
 
-  async function handleContinue() {
-    if (step === "name") {
-      const displayName = name.trim() || user?.email?.split('@')[0] || "Learner";
-      if (displayName === PLACEHOLDER_NAME) {
-        setNameError(t("onboarding.name_error_placeholder"));
-        return;
-      }
-      setNameError("");
-      await saveToProfile({ name: displayName });
-      setStep("referral");
-    } else if (step === "referral") {
-      if (referral) {
-        await saveToProfile({ referralSource: referral });
-      }
-      setStep("welcome");
+  async function handleFinish() {
+    setSaving(true);
+    try {
+      await updateUserProfile(user.uid, { onboardingCompleted: true });
+      window.location.href = "/app";
+    } catch {
+      // Silently fail
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function handleSkip() {
-    const displayName = profile?.name || name.trim() || user?.email?.split('@')[0] || "";
-    if (displayName === PLACEHOLDER_NAME) {
-      const fallbackName = user?.email?.split('@')[0] || "Learner";
-      await saveToProfile({ name: fallbackName, onboardingCompleted: true });
-      return;
-    }
-    await saveToProfile({ onboardingCompleted: true });
-  }
-
-  async function handleStart() {
-    const displayName = profile?.name || name.trim() || user?.email?.split('@')[0] || "";
-    if (displayName === PLACEHOLDER_NAME) {
-      const fallbackName = user?.email?.split('@')[0] || "Learner";
-      await saveToProfile({ name: fallbackName, onboardingCompleted: true });
-      return;
-    }
-    await saveToProfile({ onboardingCompleted: true });
-  }
-
-  const emailPrefix = user?.email?.split('@')[0] || "Learner";
+  if (alreadyCompleted) return null;
 
   return (
     <main className="fixed inset-0 z-50 grid place-items-center bg-gradient-to-br from-background via-surface to-secondary overflow-y-auto">
       <div className="w-full max-w-lg px-4 py-8">
-        {/* Header branding */}
-        <div className="mb-8 text-center">
+        {/* Header branding */ }
+        <div className="mb-6 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary shadow-lg shadow-secondary/20">
             <Sparkles size={28} className="text-white" />
           </div>
           <h1 className="text-2xl font-black tracking-tight text-text-primary">{t("app.name")}</h1>
         </div>
 
-        {/* Step indicator */}
+        {/* Step indicator */ }
         <div className="mb-8 flex items-center justify-center gap-2">
-          {["name", "referral", "welcome"].map((s, i) => (
-            <div key={s} className="flex items-center gap-2">
-              <div
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition-all duration-300 ${
-                  step === s
-                    ? "bg-primary text-white shadow-md shadow-primary/30 scale-110"
-                    : ["name", "referral", "welcome"].indexOf(step) > i
-                      ? "bg-status-success/20 text-status-success"
-                      : "bg-background text-text-muted border border-border"
-                }`}
-              >
-                {["name", "referral", "welcome"].indexOf(step) > i ? <Sparkles size={14} /> : i + 1}
-              </div>
-              {i < 2 && (
+          {ONBOARDING_STEPS.map((s, i) => {
+            const isActive = phase === s.id;
+            const isCompleted =
+              (phase === "profile" && i < 1) ||
+              (phase === "tour" && i < 2) ||
+              (phase === "quiz" && i < 3) ||
+              (phase === "complete" && i < 4);
+            return (
+              <div key={s.id} className="flex items-center gap-1">
                 <div
-                  className={`h-0.5 w-8 rounded transition-all duration-300 ${
-                    ["name", "referral", "welcome"].indexOf(step) > i ? "bg-status-success" : "bg-border"
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition-all ${
+                    isActive
+                      ? "bg-primary text-white shadow-md shadow-primary/30 scale-110"
+                      : isCompleted
+                        ? "bg-status-success/20 text-status-success"
+                        : "bg-background text-text-muted border border-border"
                   }`}
-                />
-              )}
-            </div>
-          ))}
+                >
+                  {isCompleted ? <CheckCircle2 size={14} /> : i + 1}
+                </div>
+                {i < ONBOARDING_STEPS.length - 1 && (
+                  <div
+                    className={`h-0.5 w-6 rounded transition-all duration-300 ${
+                      isCompleted || isActive ? "bg-status-success" : "bg-border"
+                    }`}
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
 
-        {/* Step 1: Name */}
-        {step === "name" && (
-          <div className="card animate-fadeIn p-6 sm:p-8">
-            <p className="eyebrow">{t("onboarding.step1_title")}</p>
-            <h2 className="mt-1 text-text-primary">{t("onboarding.name_title")}</h2>
-            <p className="mt-2 text-sm text-text-secondary">{t("onboarding.name_desc")}</p>
-
-            <div className="mt-6">
-              <label className="sr-only" htmlFor="onboarding-name">{t("profile.display_name")}</label>
-              <input
-                id="onboarding-name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={emailPrefix}
-                className="field !py-3 !text-base font-semibold"
-                autoFocus
-                onKeyDown={(e) => e.key === "Enter" && !saving && handleContinue()}
-              />
-              {nameError ? (
-                <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-status-error">
-                  <AlertCircle size={12} /> {nameError}
-                </p>
-              ) : (
-                <p className="mt-2 text-xs text-text-muted">
-                  {t("onboarding.name_empty_hint", { emailPrefix })}
-                </p>
-              )}
-            </div>
-
-            <div className="mt-8 flex items-center justify-between gap-3">
+        {/* Phase: Welcome */ }
+        {phase === "welcome" && (
+          <div className="card animate-fadeIn p-6 sm:p-8 text-center">
+            <h2 className="text-xl font-black text-text-primary">{t("onboarding.welcome")}</h2>
+            <p className="mt-2 text-sm text-text-secondary leading-relaxed">
+              {t("onboarding.welcome_desc", { name: (profile?.name && profile.name !== PLACEHOLDER_NAME ? profile.name : "") || user?.email?.split("@")[0] || "Learner" })}
+            </p>
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setPhase("profile")}
+                disabled={saving}
+                className="btn-primary min-w-[44px]"
+              >
+                {saving ? t("common.saving") : t("lesson.continue")}
+                <ArrowRight size={17} />
+              </button>
               <button
                 type="button"
                 onClick={handleSkip}
                 disabled={saving}
-                className="min-h-[44px] px-2 text-sm font-semibold text-text-muted transition-colors hover:text-text-primary disabled:opacity-50"
+                className="min-h-[44px] px-4 text-sm font-semibold text-text-muted transition-colors hover:text-text-primary disabled:opacity-50"
               >
                 {t("onboarding.skip")}
-              </button>
-              <button
-                type="button"
-                onClick={handleContinue}
-                disabled={saving}
-                className="btn-primary"
-              >
-                {saving ? t("common.saving") : t("lesson.continue")}
-                <ChevronRight size={17} />
               </button>
             </div>
           </div>
         )}
 
-        {/* Step 2: Referral */}
-        {step === "referral" && (
-          <div className="card animate-fadeIn p-6 sm:p-8">
-            <h2 className="text-text-primary">{t("onboarding.referral_title")}</h2>
-            <p className="mt-2 text-sm text-text-secondary">{t("onboarding.referral_desc")}</p>
-
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              {REFERRAL_OPTIONS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setReferral(option)}
-                  className={`rounded-xl border px-4 py-3 text-sm font-bold text-left transition-all ${
-                    referral === option
-                      ? "border-primary bg-primary/10 text-primary shadow-sm"
-                      : "border-border bg-background text-text-secondary hover:border-primary/50 hover:text-text-primary"
-                  }`}
-                >
-                  {["Discord", "GitHub", "Instagram", "YouTube"].includes(option) ? option : t(`onboarding.referral_${(option ?? "").toLowerCase().replace(/\s+/g, "_")}`)}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-8 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleSkip}
-                disabled={saving}
-                className="min-h-[44px] px-2 text-sm font-semibold text-text-muted transition-colors hover:text-text-primary disabled:opacity-50"
-              >
-                {t("onboarding.skip")}
-              </button>
-              <button
-                type="button"
-                onClick={handleContinue}
-                disabled={saving}
-                className="btn-primary"
-              >
-                {saving ? t("common.saving") : t("lesson.continue")}
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
+        {/* Phase: Profile Setup */ }
+        {phase === "profile" && (
+          <OnboardingProfileSetup onComplete={handleProfileComplete} />
         )}
 
-        {/* Step 3: Welcome */}
-        {step === "welcome" && (
-          <div className="animate-fadeIn">
-            <div className="mb-6 text-center">
-              <h2 className="text-3xl font-black tracking-tight text-text-primary">
-                {t("onboarding.welcome_user", { name: (profile?.name && profile.name !== PLACEHOLDER_NAME ? profile.name : name) || emailPrefix })}
-              </h2>
-              <p className="mt-2 text-text-secondary">{t("onboarding.welcome_desc")}</p>
-            </div>
+        {/* Phase: Guided Tour */ }
+        {phase === "tour" && (
+          <OnboardingGuidedTour onComplete={handleTourComplete} onSkip={handleTourComplete} />
+        )}
 
-            <div className="grid gap-3">
-              {WELCOME_FEATURES.map((feature, i) => (
-                <div
-                  key={feature.titleKey}
-                  className={`card p-5 transition-opacity duration-300 ${
-                    welcomeVisible ? "opacity-100" : "opacity-0"
-                  }`}
-                  style={{ transitionDelay: `${i * 90}ms` }}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <span className="icon-tile shrink-0">
-                      <feature.icon size={20} />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-bold text-text-primary">{t(feature.titleKey)}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-text-secondary">{t(feature.descKey)}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+        {/* Phase: Practice Quiz */ }
+        {phase === "quiz" && (
+          <OnboardingPracticeQuiz onComplete={handleQuizComplete} />
+        )}
 
-            <div className="mt-8 flex items-center justify-between gap-3">
+        {/* Phase: Complete */ }
+        {phase === "complete" && (
+          <div className="card animate-fadeIn p-6 sm:p-8 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success text-white shadow-lg shadow-success/30">
+              <CheckCircle2 size={32} />
+            </div>
+            <h2 className="text-2xl font-black text-text-primary">{t("setup_complete_title")}</h2>
+            <p className="mt-2 text-sm text-text-secondary leading-relaxed">
+              {t("setup_complete_desc")}
+            </p>
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={handleSkip}
+                onClick={handleFinish}
                 disabled={saving}
-                className="min-h-[44px] px-2 text-sm font-semibold text-text-muted transition-colors hover:text-text-primary disabled:opacity-50"
+                className="btn-primary min-w-[44px]"
               >
-                {t("onboarding.skip")}
+                {saving ? t("common.saving") : t("setup_start_studying")}
+                <ArrowRight size={17} />
               </button>
               <button
                 type="button"
-                onClick={handleStart}
+                onClick={handleFinish}
                 disabled={saving}
-                className="btn-primary"
+                className="min-h-[44px] px-4 text-sm font-semibold text-text-muted transition-colors hover:text-text-primary disabled:opacity-50"
               >
-                {saving ? t("onboarding.almost_there") : t("onboarding.start_learning")}
-                <Sparkles size={17} />
+                {t("setup_later")}
               </button>
             </div>
           </div>
