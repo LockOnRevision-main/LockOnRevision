@@ -165,7 +165,7 @@ export function LeaderboardPage() {
                   <span className="text-sm sm:text-base">{rank}</span>
                 </div>
 
-                <div className="flex items-center justify-center">
+                <div className="flex shrink-0 items-center justify-center overflow-hidden">
                   {avatar.type === "image" ? (
                     <img
                       src={avatar.src}
@@ -173,12 +173,12 @@ export function LeaderboardPage() {
                       className="h-10 w-10 rounded-xl border-2 border-border bg-background object-cover"
                     />
                   ) : avatar.type === "icon" ? (
-                    <div className="h-10 w-10 rounded-xl border-2 border-border bg-background p-2">
+                    <div className="h-10 w-10 overflow-hidden rounded-xl border-2 border-border bg-background p-2">
                       <ProfileIconRenderer iconId={avatar.iconId} className="h-full w-full" />
                     </div>
                   ) : (
                     <div
-                      className="h-10 w-10 rounded-xl border-2 border-border bg-background p-1.5"
+                      className="h-10 w-10 overflow-hidden rounded-xl border-2 border-border bg-background p-1.5"
                       dangerouslySetInnerHTML={{ __html: avatar.svg }}
                     />
                   )}

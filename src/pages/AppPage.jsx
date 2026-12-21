@@ -63,14 +63,14 @@ export function AppPage() {
   }, []);
 
   return (
-    <div className="grid gap-8">
-<section className="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-        <div className="bg-gradient-to-r from-secondary to-primary p-10 text-text-primary">
+    <div className="grid min-w-0 gap-6 overflow-x-clip lg:gap-8">
+<section className="min-w-0 overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
+        <div className="bg-gradient-to-r from-secondary to-primary p-6 text-text-primary sm:p-8">
           <p className="text-xs font-bold uppercase tracking-widest text-text-secondary">{t("dashboard.title")}</p>
           <div className="mt-4 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <div className="flex flex-col gap-2">
-              <h1 className="text-4xl font-black tracking-tight text-text-primary">{t("dashboard.welcome", { name: profile?.name || "Learner" })}</h1>
-              <p className="max-w-2xl text-text-primary/85 text-lg">{t("dashboard.welcome_subtitle")}</p>
+            <div className="flex min-w-0 flex-col gap-2">
+              <h1 className="text-3xl font-black tracking-tight text-text-primary sm:text-4xl">{t("dashboard.welcome", { name: profile?.name || "Learner" })}</h1>
+              <p className="max-w-2xl text-text-primary/85 text-base sm:text-lg">{t("dashboard.welcome_subtitle")}</p>
             </div>
             <Link
               to="/leaderboard"
@@ -89,7 +89,7 @@ export function AppPage() {
         </p>
       ) : null}
 
-      <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid min-w-0 gap-6 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label={t("dashboard.xp")} value={score.xp.toLocaleString()} helper={t("dashboard.learning_progress")} tone="bg-surface" />
         <StatCard label={t("dashboard.energy")} value={String(score.energy)} helper={t("dashboard.energy_helper")} tone="bg-card" />
         <StatCard label={t("dashboard.total_score")} value={score.totalScore.toLocaleString()} helper={t("dashboard.xp_energy_bonus")} tone="bg-surface" />
@@ -104,7 +104,7 @@ export function AppPage() {
 
       {/* Timetable dashboard row */}
       {activeTimetable ? (
-        <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid min-w-0 gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {/* Today's Study */}
           <article className="rounded-3xl border border-border bg-surface p-6 shadow-sm transition-all hover:shadow-md h-full flex flex-col">
             <div className="mb-4 flex items-center gap-3">
@@ -248,8 +248,8 @@ export function AppPage() {
         </Link>
       )}
 
-      <section className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-<article className="rounded-3xl border border-border bg-surface p-8 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1 h-full flex flex-col">
+      <section className="grid min-w-0 gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+<article className="min-w-0 rounded-3xl border border-border bg-surface p-6 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1 h-full flex flex-col">
             <div className="mb-6 flex items-center gap-4">
               <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
                 <Trophy size={24} />
@@ -285,7 +285,7 @@ export function AppPage() {
             </div>
           </article>
 
-<article className="rounded-3xl border border-border bg-surface p-8 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1 h-full flex flex-col">
+<article className="min-w-0 rounded-3xl border border-border bg-surface p-6 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1 h-full flex flex-col">
            <div className="mb-8 flex items-center gap-4">
              <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
                <Award size={24} />

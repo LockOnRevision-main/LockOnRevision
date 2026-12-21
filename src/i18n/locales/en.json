@@ -131,6 +131,11 @@
     "login_subtitle": "Sign in with your email and password.",
     "config_missing": "Firebase config is missing.",
     "send_reset": "Send Reset Link",
+    "verify_human": "Verify you are human",
+    "verify_human_title": "Verify you are human",
+    "verify_human_desc": "This account was created recently. Please complete the verification below to continue.",
+    "verify_continue": "Continue",
+    "continue_with_google": "Continue with Google",
     "back_to_login": "Back to Login"
   },
   "dashboard": {

@@ -79,7 +79,7 @@ export function LeaderboardPreview({ users, currentUserId }) {
               <span className="ml-1.5 tabular-nums">{rank}</span>
             </div>
 
-            <div className="shrink-0">
+            <div className="shrink-0 overflow-hidden">
               {avatar.type === "image" ? (
                 <img
                   src={avatar.src}
@@ -87,12 +87,12 @@ export function LeaderboardPreview({ users, currentUserId }) {
                   className="h-9 w-9 rounded-xl border-2 border-border bg-background object-cover"
                 />
               ) : avatar.type === "icon" ? (
-                <div className="h-9 w-9 rounded-xl border-2 border-border bg-background p-1.5">
+                <div className="h-9 w-9 overflow-hidden rounded-xl border-2 border-border bg-background p-1.5">
                   <ProfileIconRenderer iconId={avatar.iconId} className="h-full w-full" />
                 </div>
               ) : (
                 <div
-                  className="h-9 w-9 rounded-xl border-2 border-border bg-background p-1"
+                  className="h-9 w-9 overflow-hidden rounded-xl border-2 border-border bg-background p-1"
                   dangerouslySetInnerHTML={{ __html: avatar.svg }}
                 />
               )}

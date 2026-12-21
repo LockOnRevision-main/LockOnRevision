@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updatePassword,
   updateProfile,
@@ -310,6 +312,45 @@ export function AuthProvider({ children }) {
           return;
         }
         await signInWithEmailAndPassword(auth, email, password);
+      },
+      async loginWithGoogle() {
+        if (!auth || !isFirebaseConfigured) {
+          const demoProfile = {
+            uid: "local-demo-user",
+            name: "Local learner",
+            email: "local@example.com",
+            username: "locallearner",
+            bio: "",
+            avatarUrl: "",
+            avatarIcon: "",
+            hasCustomAvatar: false,
+            isAdmin: false,
+            xp: 120,
+            energy: 85,
+            totalScore: 12000,
+            streak: 5,
+            totalStudyHours: 8,
+            completedLessons: 14,
+            completedUnits: [],
+            lastTestAttempt: null,
+            goals: "Stay consistent",
+            grade: "11",
+            curriculum: "GCSE",
+            favoriteSubjects: ["Maths", "Science"],
+            theme: "system",
+            preferredLanguage: "en",
+            activity: {},
+            onboardingCompleted: true,
+            referralSource: "local-demo",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+          writeLocalUser(demoProfile);
+          setProfile(demoProfile);
+          setUser({ uid: demoProfile.uid, email: demoProfile.email, displayName: demoProfile.name });
+          return;
+        }
+        await signInWithPopup(auth, new GoogleAuthProvider());
       },
       async register(name, email, password) {
         if (!auth || !isFirebaseConfigured) {
