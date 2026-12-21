@@ -19,6 +19,31 @@ const TYPE_LABEL_KEYS = {
   review: "review",
 };
 
+const STATE_CONFIG = {
+  upcoming: { label: "upcoming", className: "bg-surface border border-border text-text-muted", dotClass: "bg-text-muted" },
+  "in-progress": { label: "in_progress", className: "bg-primary text-white border border-primary/50", dotClass: "bg-white" },
+  done: { label: "done", className: "bg-success text-white border border-success/50", dotClass: "bg-white" },
+};
+
+function parseTimeSlot(timeSlot) {
+  const match = timeSlot.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  return {
+    start: parseInt(match[1], 10) * 60 + parseInt(match[2], 10),
+    end: parseInt(match[3], 10) * 60 + parseInt(match[4], 10),
+  };
+}
+
+function getSessionState(slot) {
+  const times = parseTimeSlot(slot.timeSlot);
+  if (!times) return "upcoming";
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  if (nowMinutes >= times.start && nowMinutes < times.end) return "in-progress";
+  if (nowMinutes >= times.end) return "done";
+  return "upcoming";
+}
+
 export function TimetableDisplay({ timetable, onRegenerate }) {
   const { t } = useTranslation();
   const [currentWeek, setCurrentWeek] = useState(0);
@@ -153,30 +178,37 @@ export function TimetableDisplay({ timetable, onRegenerate }) {
                 <p className="text-xs font-medium tabular-nums text-text-muted">{dateStr(dayIdx)}</p>
               </div>
               <div className="space-y-2">
-                {slots.map((slot) => (
-                  <div
-                    key={slot.id}
-                    className={`rounded-xl border-l-4 p-3 text-xs transition-all hover:shadow-sm ${getSubjectColor(slot.subject)}`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-text-primary truncate">{slot.subject}</span>
-                      {slot.type ? (
-                        <span className="shrink-0 rounded-md bg-background px-1.5 py-0.5 text-[10px] font-bold text-text-muted uppercase">
-                          {t(`timetable_display.${TYPE_LABEL_KEYS[slot.type] || slot.type}`) || slot.type}
+                {slots.map((slot) => {
+                  const state = getSessionState(slot);
+                  const config = STATE_CONFIG[state];
+                  return (
+                    <div
+                      key={slot.id}
+                      className={`rounded-xl border-l-4 p-3 text-xs transition-all hover:shadow-sm ${getSubjectColor(slot.subject)} ${isToday ? "border-primary/40" : "border-border"}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-text-primary truncate">{slot.subject}</span>
+                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${config.className}`}>
+                          {t(`timetable_display.session_${config.label}`)}
                         </span>
+                        {slot.type ? (
+                          <span className="shrink-0 rounded-md bg-background px-1.5 py-0.5 text-[10px] font-bold text-text-muted uppercase">
+                            {t(`timetable_display.${TYPE_LABEL_KEYS[slot.type] || slot.type}`) || slot.type}
+                          </span>
+                        ) : null}
+                      </div>
+                      {slot.topic && slot.topic !== slot.subject ? (
+                        <p className="mt-0.5 truncate text-text-secondary">{slot.topic}</p>
                       ) : null}
+                      <div className="mt-1.5 flex items-center gap-3 text-text-muted">
+                        <span className="flex items-center gap-1">
+                          <Clock size={10} /> {slot.timeSlot}
+                        </span>
+                        <span>{slot.duration}{t('timetable_display.minutes_suffix')}</span>
+                      </div>
                     </div>
-                    {slot.topic && slot.topic !== slot.subject ? (
-                      <p className="mt-0.5 truncate text-text-secondary">{slot.topic}</p>
-                    ) : null}
-                    <div className="mt-1.5 flex items-center gap-3 text-text-muted">
-                      <span className="flex items-center gap-1">
-                        <Clock size={10} /> {slot.timeSlot}
-                      </span>
-                      <span>{slot.duration}{t('timetable_display.minutes_suffix')}</span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           );

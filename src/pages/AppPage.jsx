@@ -2,7 +2,6 @@ import { Award, BookOpen, CalendarDays, CheckCircle2, Clock, ListChecks, Target,
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { EmptyState } from "../components/EmptyState.jsx";
 import { StatCard } from "../components/StatCard.jsx";
 import { LeaderboardPreview } from "../components/LeaderboardPreview.jsx";
 import { DailyChallengeCard } from "../components/DailyChallengeCard.jsx";
@@ -117,6 +116,80 @@ export function AppPage() {
       {activeTimetable && lastUpdated && (
         <p className="text-right text-xs text-text-muted">Updated {new Date(lastUpdated).toLocaleString()} · <Link to="/timetable" className="font-semibold text-primary hover:underline">Manage timetable</Link></p>
       )}
+
+      {/* Primary next action: Continue Learning */}
+      <section aria-label={t("dashboard.continue_learning")}>
+        <div className="section-head">
+          <div className="flex items-center gap-3">
+            <span className="icon-tile"><BookOpen size={19} /></span>
+            <div className="min-w-0">
+              <p className="eyebrow">{t("dashboard.my_subjects")}</p>
+              <h2 className="mt-0.5 text-text-primary">{t("dashboard.continue_learning")}</h2>
+            </div>
+          </div>
+          {subjects.length === 0 ? null : <Link to="/forge" className="btn-ghost !min-h-[40px] !py-2 text-[13px]">{t("dashboard.view_all")}</Link>}
+        </div>
+
+        {subjects.length === 0 ? (
+          <div className="card card-pad flex flex-col items-center justify-center gap-4 text-center py-8">
+            <p className="text-text-secondary">{t("forge.no_subjects")}</p>
+            <Link to="/forge" className="btn-primary">{t("dashboard.open_forge")}</Link>
+          </div>
+        ) : (
+          <div className="grid min-w-0 gap-5 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {subjects.map((subject) => {
+              const subjectLessons = lessons.filter((l) => l.subjectId === subject.id);
+              const completedLessons = subjectLessons.filter((l) => l.completed);
+              const progress = subjectLessons.length
+                ? Math.round((completedLessons.length / subjectLessons.length) * 100)
+                : 0;
+              const xp = completedLessons.reduce((sum, l) => sum + (l.xpEarned || 0), 0);
+              const firstIncomplete = subjectLessons.find((l) => !l.completed);
+              const currentUnit = firstIncomplete
+                ? units.find((u) => u.id === firstIncomplete.unitId)?.title || t("common.unit_1")
+                : t("lesson.completed");
+
+              return (
+                <Link
+                  key={subject.id}
+                  to="/forge"
+                  className="group flex items-start justify-between gap-4 rounded-2xl border border-border p-5 text-left transition-all hover:border-primary hover:bg-background shadow-sm h-full"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-black text-text-primary text-lg">{subject.title}</span>
+                      {progress === 100 && (
+                        <CheckCircle2 size={16} className="shrink-0 text-status-success" />
+                      )}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-text-secondary">
+                      <span className="flex items-center gap-1.5">
+                        <Target size={12} className="text-primary" /> {currentUnit}
+                      </span>
+                       <span className="flex items-center gap-1.5">
+                         <Zap size={12} className="text-warning" /> {xp} XP
+                       </span>
+
+                      <span className="flex items-center gap-1.5">
+                        <Award size={12} className="text-primary" /> {progress}%
+                      </span>
+                    </div>
+                    <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-background border border-border">
+                      <div
+                        className="h-full bg-primary transition-all duration-500"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                  </div>
+                   <span className="mt-1 shrink-0 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white">
+                    {t("lesson.continue")}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Exam countdown + Syllabus progress + Deadlines row */}
       {activeTimetable && (nextExam || syllabusProgress || upcomingDeadlines.length > 0) && (
@@ -396,84 +469,10 @@ export function AppPage() {
             )}
           </article>
 
-        <article className="card card-pad flex h-full flex-col">
-           <div className="section-head">
-             <div className="flex items-center gap-3">
-               <span className="icon-tile"><Award size={19} /></span>
-               <div className="min-w-0">
-                 <p className="eyebrow">{t("dashboard.my_subjects")}</p>
-                 <h2 className="mt-0.5 text-text-primary">{t("dashboard.continue_learning")}</h2>
-               </div>
-             </div>
-           </div>
-
-           {subjects.length === 0 ? (
-             <div className="flex-1">
-               <EmptyState
-                 title={t("forge.no_subjects")}
-                 copy={t("dashboard.no_subjects_desc")}
-                 action={<Link to="/forge" className="btn-primary">{t("dashboard.open_forge")}</Link>}
-               />
-             </div>
-           ) : (
-              <div className="grid min-w-0 flex-1 gap-5 [&>*]:min-w-0">
-               {subjects.map((subject) => {
-                 const subjectLessons = lessons.filter((l) => l.subjectId === subject.id);
-                 const completedLessons = subjectLessons.filter((l) => l.completed);
-                 const progress = subjectLessons.length
-                   ? Math.round((completedLessons.length / subjectLessons.length) * 100)
-                   : 0;
-                 const xp = completedLessons.reduce((sum, l) => sum + (l.xpEarned || 0), 0);
-                 const firstIncomplete = subjectLessons.find((l) => !l.completed);
-                 const currentUnit = firstIncomplete
-                   ? units.find((u) => u.id === firstIncomplete.unitId)?.title || t("common.unit_1")
-                   : t("lesson.completed");
-   
-                 return (
-                   <Link
-                     key={subject.id}
-                     to="/forge"
-                     className="group flex items-start justify-between gap-4 rounded-2xl border border-border p-5 text-left transition-all hover:border-primary hover:bg-background shadow-sm h-full"
-                   >
-                     <div className="flex-1 min-w-0">
-                       <div className="flex items-center gap-2">
-                         <span className="truncate font-black text-text-primary text-lg">{subject.title}</span>
-                         {progress === 100 && (
-                           <CheckCircle2 size={16} className="shrink-0 text-status-success" />
-                         )}
-                       </div>
-                       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-text-secondary">
-                         <span className="flex items-center gap-1.5">
-                           <Target size={12} className="text-primary" /> {currentUnit}
-                         </span>
-                          <span className="flex items-center gap-1.5">
-                            <Zap size={12} className="text-warning" /> {xp} XP
-                          </span>
-   
-                         <span className="flex items-center gap-1.5">
-                           <Award size={12} className="text-primary" /> {progress}%
-                         </span>
-                       </div>
-                       <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-background border border-border">
-                         <div
-                           className="h-full bg-primary transition-all duration-500"
-                           style={{ width: `${progress}%` }}
-                         />
-                       </div>
-                     </div>
-                      <span className="mt-1 shrink-0 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white">
-                        {t("lesson.continue")}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-             <p className="mt-5 flex items-center gap-2 border-t border-border pt-4 text-xs text-text-muted">
-               <Zap size={14} className="shrink-0 text-warning" />
-               {t("dashboard.total_score_formula")}
-             </p>
-          </article>
+<p className="mt-5 flex items-center gap-2 border-t border-border pt-4 text-xs text-text-muted">
+  <Zap size={14} className="shrink-0 text-warning" />
+  {t("dashboard.total_score_formula")}
+</p>
 
       </section>
     </div>

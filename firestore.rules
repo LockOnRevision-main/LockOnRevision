@@ -384,5 +384,155 @@ service cloud.firestore {
         ]);
       allow delete: if false;
     }
+
+    // ============ PROJECTPATH (AI Assignment Guide) ============
+    match /projectPaths/{projectPathId} {
+      allow read: if signedIn() && request.auth.uid == resource.data.userId;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'format', 'duration', 'difficulty', 'language',
+          'sourceTitle', 'sourceText', 'steps', 'stepsCompleted',
+          'status', 'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'steps', 'stepsCompleted',
+          'updatedAt',
+        ]);
+      allow delete: if false;
+    }
+
+    // ============ BHARATLEARN (Regional Language Learning) ============
+    match /bharatLearnLessons/{lessonId} {
+      allow read: if signedIn() && request.auth.uid == resource.data.userId;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'language', 'format', 'duration', 'difficulty',
+          'sourceTitle', 'sourceText', 'concepts', 'summary',
+          'status', 'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'concepts', 'summary',
+          'updatedAt',
+        ]);
+      allow delete: if false;
+    }
+
+    // ============ SCHOLARFIND (Scholarship Discovery) ============
+    match /scholarships/{scholarshipId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'confidenceLevel', 'confidence', 'currentChapter',
+          'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'updatedAt',
+        ]);
+      allow delete: if false;
+    }
+
+    // ============ FREE MOCK TESTS ============
+    match /mockTests/{mockTestId} {
+      allow read: if signedIn() && request.auth.uid == resource.data.userId;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'format', 'duration', 'difficulty', 'language',
+          'questions', 'answers', 'score', 'status',
+          'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'answers', 'score',
+          'updatedAt',
+        ]);
+      allow delete: if false;
+    }
+
+    // ============ SKILLFORGE (Practical Skill Development) ============
+    match /skillForgeLessons/{lessonId} {
+      allow read: if signedIn() && request.auth.uid == resource.data.userId;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'format', 'duration', 'difficulty', 'language',
+          'lessons', 'completedLessons',
+          'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'completedLessons',
+          'updatedAt',
+        ]);
+      allow delete: if false;
+    }
+
+    // ============ OPPORTUNITYHUB (Student Opportunities) ============
+    match /opportunities/{opportunityId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'updatedAt',
+        ]);
+      allow delete: if false;
+    }
+
+    // ============ CAREERCOMPASS (Career Exploration) ============
+    match /careers/{careerId} {
+      allow read: if signedIn() && request.auth.uid == resource.data.userId;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'updatedAt',
+        ]);
+      allow delete: if false;
+    }
+
+    // ============ TRY BEFORE PRO (Trial Access) ============
+    match /tryBeforeProSessions/{sessionId} {
+      allow read: if signedIn() && request.auth.uid == resource.data.userId;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'title', 'description', 'subject', 'topic',
+          'format', 'duration', 'difficulty', 'language',
+          'createdAt', 'updatedAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'status', 'updatedAt',
+        ]);
+      allow delete: if false;
+    }
   }
 }

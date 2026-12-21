@@ -16,6 +16,38 @@ export const FEATURE_FLAGS = {
     enabled: true,
     testerOnly: true,
   },
+  projectPath: {
+    enabled: true,
+    testerOnly: false,
+  },
+  bharatLearn: {
+    enabled: true,
+    testerOnly: false,
+  },
+  scholarFind: {
+    enabled: true,
+    testerOnly: false,
+  },
+  freeMock: {
+    enabled: true,
+    testerOnly: false,
+  },
+  tryBeforePro: {
+    enabled: true,
+    testerOnly: false,
+  },
+  skillForge: {
+    enabled: true,
+    testerOnly: false,
+  },
+  opportunityHub: {
+    enabled: true,
+    testerOnly: false,
+  },
+  careerCompass: {
+    enabled: true,
+    testerOnly: false,
+  },
 };
 
 export function getFeatureFlag(featureKey) {

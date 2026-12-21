@@ -161,7 +161,7 @@ function LandingPageContent() {
               <GraduationCap size={14} />
               {t("landing.badge")}
             </p>
-            <h1 className="text-text-primary">
+            <h1 className="text-text-primary text-4xl sm:text-5xl font-black tracking-tight leading-tight">
               {t("app.name")}
             </h1>
             <p className="max-w-xl text-lg font-semibold leading-relaxed text-text-secondary">
@@ -170,15 +170,18 @@ function LandingPageContent() {
             <p className="max-w-xl text-[15px] leading-relaxed text-text-secondary">
               {t("landing.hero_desc")}
             </p>
-            <div className="mt-1 flex flex-wrap gap-3">
-              <button type="button" onClick={getStarted} className="btn-primary !px-7 !py-3.5">
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button type="button" onClick={getStarted} className="btn-primary !px-8 !py-4 text-base">
                 {t("landing.cta_start")}
-                <ArrowRight size={17} />
+                <ArrowRight size={18} />
               </button>
-              <Link to="/leaderboard" className="btn-ghost !px-7 !py-3.5">
+              <Link to="/leaderboard" className="btn-ghost !px-8 !py-4 text-base">
                 {t("landing.view_leaderboard")}
               </Link>
             </div>
+            <p className="mt-6 text-sm text-text-muted">
+              <span className="font-semibold text-text-primary">{t("landing.what_happens_title")}:</span> {t("landing.what_happens_desc")}
+            </p>
           </div>
           <IsoStack />
         </div>

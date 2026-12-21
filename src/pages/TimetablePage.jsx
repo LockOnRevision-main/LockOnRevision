@@ -134,10 +134,14 @@ export function TimetablePage() {
               type="button"
               onClick={handleRegenerate}
               className="ml-1 font-bold text-primary underline underline-offset-2 hover:text-secondary"
+              aria-describedby="regenerate-hint"
             >
               {t("timetable.start_over")}
             </button>
           </div>
+          <p id="regenerate-hint" className="mt-2 text-xs text-text-muted">
+            {t("timetable.regenerate_hint")}
+          </p>
           <TimetableDisplay timetable={timetable} onRegenerate={handleRegenerate} />
         </>
       ) : (
