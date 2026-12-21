@@ -184,10 +184,10 @@ export function TimetableDisplay({ timetable, onRegenerate }) {
                   return (
                     <div
                       key={slot.id}
-                      className={`rounded-xl border-l-4 p-3 text-xs transition-all hover:shadow-sm ${getSubjectColor(slot.subject)} ${isToday ? "border-primary/40" : "border-border"}`}
+                      className={`rounded-xl border-l-4 p-3 text-sm transition-all hover:shadow-sm ${getSubjectColor(slot.subject)} ${isToday ? "border-primary/40" : "border-border"}`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-text-primary truncate">{slot.subject}</span>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-bold text-text-primary truncate text-base">{slot.subject}</span>
                         <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${config.className}`}>
                           {t(`timetable_display.session_${config.label}`)}
                         </span>
@@ -198,13 +198,13 @@ export function TimetableDisplay({ timetable, onRegenerate }) {
                         ) : null}
                       </div>
                       {slot.topic && slot.topic !== slot.subject ? (
-                        <p className="mt-0.5 truncate text-text-secondary">{slot.topic}</p>
+                        <p className="mt-0.5 truncate text-text-secondary text-sm">{slot.topic}</p>
                       ) : null}
-                      <div className="mt-1.5 flex items-center gap-3 text-text-muted">
+                      <div className="mt-1.5 flex items-center gap-3 text-text-secondary">
                         <span className="flex items-center gap-1">
-                          <Clock size={10} /> {slot.timeSlot}
+                          <Clock size={11} /> {slot.timeSlot}
                         </span>
-                        <span>{slot.duration}{t('timetable_display.minutes_suffix')}</span>
+                        <span className="font-medium">{slot.duration}{t('timetable_display.minutes_suffix')}</span>
                       </div>
                     </div>
                   );

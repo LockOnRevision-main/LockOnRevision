@@ -79,7 +79,7 @@ export function AppPage() {
             </div>
             <Link
               to="/leaderboard"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-secondary"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-5 py-2.5 text-sm font-medium text-text-secondary hover:bg-background hover:border-primary/30 transition-colors"
             >
               <Trophy size={16} />
               {t("nav.leaderboard")}
@@ -94,30 +94,7 @@ export function AppPage() {
         </p>
       ) : null}
 
-      <section aria-label={t("dashboard.learning_progress")}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
-          <StatCard label={t("dashboard.total_score")} value={score.totalScore.toLocaleString()} helper={t("dashboard.total_score_formula")} tone="bg-surface" icon={<Trophy size={16} />} />
-          <StatCard label={t("dashboard.xp")} value={score.xp.toLocaleString()} helper={t("dashboard.learning_progress")} tone="bg-surface" icon={<Zap size={16} />} />
-          <StatCard label={t("dashboard.energy")} value={String(score.energy)} helper={t("dashboard.energy_helper")} tone="bg-surface" icon={<Award size={16} />} />
-          <StatCard
-            label={t("dashboard.streak")}
-            value={`${profile?.currentStreak ?? profile?.streak ?? 0} ${t("common.days")}`}
-            helper={t("dashboard.lessons_completed_count", { count: profile?.completedLessons || 0 })}
-            tone="bg-surface"
-            icon={<CalendarDays size={16} />}
-          />
-        </div>
-      </section>
-
-      {/* Daily AI Challenge */}
-      <DailyChallengeCard />
-
-      {/* Last updated timestamp */}
-      {activeTimetable && lastUpdated && (
-        <p className="text-right text-xs text-text-muted">Updated {new Date(lastUpdated).toLocaleString()} · <Link to="/timetable" className="font-semibold text-primary hover:underline">Manage timetable</Link></p>
-      )}
-
-      {/* Primary next action: Continue Learning */}
+      {/* ── What should I study next? ── Prominent next action at top */}
       <section aria-label={t("dashboard.continue_learning")}>
         <div className="section-head">
           <div className="flex items-center gap-3">
@@ -189,6 +166,36 @@ export function AppPage() {
             })}
           </div>
         )}
+      </section>
+
+      {/* ── Progress at a glance ── fewer, clearer indicators with plain-language labels */}
+      <section aria-label={t("dashboard.learning_progress")}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+          <StatCard
+            label={t("dashboard.xp")}
+            value={score.xp.toLocaleString()}
+            helper={t("dashboard.learning_progress")}
+            tone="bg-surface"
+            icon={<Zap size={16} />}
+          />
+          <StatCard
+            label={t("dashboard.streak")}
+            value={`${profile?.currentStreak ?? profile?.streak ?? 0} ${t("common.days")}`}
+            helper={t("dashboard.lessons_completed_count", { count: profile?.completedLessons || 0 })}
+            tone="bg-surface"
+            icon={<CalendarDays size={16} />}
+          />
+          <StatCard
+            label={t("dashboard.total_score")}
+            value={score.totalScore.toLocaleString()}
+            helper={t("dashboard.total_score_formula")}
+            tone="bg-surface"
+            icon={<Trophy size={16} />}
+          />
+        </div>
+        <p className="mt-4 text-xs text-text-muted">
+          {t("dashboard.xp")} shows lessons you've completed. {t("dashboard.streak")} counts days you've studied. {t("dashboard.total_score")} = XP + (Energy × 100).
+        </p>
       </section>
 
       {/* Exam countdown + Syllabus progress + Deadlines row */}
@@ -308,12 +315,12 @@ export function AppPage() {
             {todaySessions.length > 0 ? (
               <div className="space-y-2 flex-1">
                 {todaySessions.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between rounded-xl border border-border bg-background px-3 py-2 text-sm">
+                  <div key={s.id} className="flex items-center justify-between rounded-xl border border-border bg-background px-3 py-2.5 text-sm">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold text-text-primary">{s.subject}</p>
-                      <p className="text-xs text-text-muted">{s.topic !== s.subject ? s.topic : ""} &middot; {s.duration}m</p>
+                      <p className="truncate font-bold text-text-primary text-sm">{s.subject}</p>
+                      <p className="text-xs text-text-secondary">{s.topic !== s.subject ? s.topic : ""} &middot; {s.duration}m</p>
                     </div>
-                    <span className="shrink-0 text-xs font-medium text-text-muted whitespace-nowrap">{s.timeSlot}</span>
+                    <span className="shrink-0 text-sm font-medium text-text-secondary whitespace-nowrap">{s.timeSlot}</span>
                   </div>
                 ))}
               </div>
@@ -469,10 +476,7 @@ export function AppPage() {
             )}
           </article>
 
-<p className="mt-5 flex items-center gap-2 border-t border-border pt-4 text-xs text-text-muted">
-  <Zap size={14} className="shrink-0 text-warning" />
-  {t("dashboard.total_score_formula")}
-</p>
+
 
       </section>
     </div>
