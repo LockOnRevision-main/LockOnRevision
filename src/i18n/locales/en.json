@@ -1022,6 +1022,10 @@
     "skip_backward": "Skip backward 15s",
     "volume": "Volume"
   },
+  "admin": {
+    "beta_access": "Beta Access",
+    "beta_disclaimer": "You&apos;re exploring an experimental LockOn Revision feature. Your feedback helps us improve it before public release."
+  },
   "beta": {
     "title": "Beta Access",
     "disclaimer": "You&apos;re exploring an experimental LockOn Revision feature. Your feedback helps us improve it before public release."

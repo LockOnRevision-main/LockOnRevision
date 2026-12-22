@@ -292,7 +292,7 @@ export function PodcastStudioPage() {
             {t("podcast.hero_subtitle")}
           </p>
           <p className="mt-5 text-sm text-slate-400 max-w-2xl mx-auto italic">
-            {t("admin.beta_disclaimer", "You&apos;re exploring an experimental LockOn Revision feature. Your feedback helps us improve it before public release.")}
+            {t("admin.beta_disclaimer")}
           </p>
         </div>
 
@@ -578,12 +578,12 @@ export function PodcastStudioPage() {
                   <button type="button" onClick={() => setVolume((v) => (v === 0 ? 1 : 0))} className="p-2 rounded-xl bg-midnight-800 hover:bg-midnight-700 hover:text-white transition-all" aria-label={t("podcast.volume")}>
                     {volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
                   </button>
-                  <button type="button" onClick={() => { if (audioRef.current && audio.currentTime) audioRef.current.download() }} className="p-2 rounded-xl bg-midnight-800 hover:bg-blue-600 hover:text-white transition-all" aria-label={t("podcast.download")}>
+                  <button type="button" onClick={() => { if (audio?.audioUrl) { const a = document.createElement("a"); a.href = audio.audioUrl; a.download = "podcast.mp3"; a.click(); } }} className="p-2 rounded-xl bg-midnight-800 hover:bg-blue-600 hover:text-white transition-all" aria-label={t("podcast.download")}>
                     <Download size={18} />
                   </button>
                 </div>
               </div>
-              <audio ref={audioRef} src={audioRef.current ? audioRef.current.src : ""} />
+              <audio ref={audioRef} src={audio?.audioUrl || ""} />
             </div>
 
             {/* Script Segments */}
