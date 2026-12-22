@@ -167,6 +167,8 @@
     "lessons_completed_count": "{{count}} lessons",
     "my_subjects": "My Subjects",
     "continue_learning": "Continue learning",
+    "next_up": "Next up",
+    "other_subjects": "Other subjects",
     "no_subjects_desc": "Generate your first AI-powered subject to begin learning.",
     "open_forge": "Open Forge",
     "total_score_formula": "Total score = XP + (Energy x 100)"

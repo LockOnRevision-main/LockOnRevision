@@ -1,7 +1,7 @@
 import {
   CalendarDays, KeyRound, LogOut, Hammer, Trophy, User, X, Menu, Mic, Play,
-  BookOpen, GraduationCap, Target, ShieldCheck, MapPin, Compass,
-  Layout, ChevronDown, Zap,
+  BookOpen, Code2, GraduationCap, Target, ShieldCheck, MapPin, Compass,
+  Rocket, Briefcase, Layout, ChevronDown, Zap,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useState } from "react";
@@ -129,6 +129,7 @@ export function AppShell({ children }) {
   const NavGroupDesktop = ({ group }) => {
     const isExpanded = expandedGroup === group.id;
     const hasManyItems = group.items.length > 3;
+    const groupIsActive = group.items.some((item) => isItemActive(item.path));
     return (
       <section key={group.id} className="mb-4">
         <button
@@ -136,9 +137,10 @@ export function AppShell({ children }) {
           onClick={() => {
             if (hasManyItems) setExpandedGroup(isExpanded ? null : group.id);
           }}
-          className="flex w-full items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors hover:bg-background hover:text-primary"
+          className={`flex w-full items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors hover:bg-background hover:text-primary ${groupIsActive ? "text-primary bg-primary/10" : "text-text-secondary"}`}
           aria-expanded={isExpanded}
           aria-controls={`nav-group-${group.id}`}
+          aria-current={groupIsActive ? "true" : undefined}
         >
           <group.icon size={14} />
           <span>{t(group.labelKey)}</span>

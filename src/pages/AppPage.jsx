@@ -1,4 +1,4 @@
-import { Award, BookOpen, CalendarDays, CheckCircle2, Clock, ListChecks, Target, Trophy, Zap, AlertTriangle, GraduationCap } from "lucide-react";
+import { BookOpen, CalendarDays, CheckCircle2, Clock, ListChecks, Trophy, Zap, AlertTriangle, GraduationCap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -41,6 +41,12 @@ export function AppPage() {
   const upcomingDeadlines = useMemo(() => activeTimetable ? getUpcomingDeadlines(activeTimetable, 4) : [], [activeTimetable]);
   const syllabusProgress = useMemo(() => activeTimetable ? getSyllabusProgress(activeTimetable) : null, [activeTimetable]);
   const lastUpdated = useMemo(() => activeTimetable ? getLastUpdatedTimestamp(activeTimetable) : null, [activeTimetable]);
+
+  // Most relevant next study task: the first incomplete lesson (lessons arrive newest-first).
+  const incompleteLessons = useMemo(() => lessons.filter((l) => !l.completed), [lessons]);
+  const nextLesson = incompleteLessons[0];
+  const nextSubject = nextLesson ? subjects.find((s) => s.id === nextLesson.subjectId) : null;
+  const nextUnitTitle = nextLesson && nextSubject ? units.find((u) => u.id === nextLesson.unitId)?.title : null;
 
   useEffect(() => {
     if (!user?.uid) return;
@@ -94,13 +100,13 @@ export function AppPage() {
         </p>
       ) : null}
 
-      {/* ── What should I study next? ── Prominent next action at top */}
+      {/* ── What should I study next? ── One prominent next action, other lessons secondary */}
       <section aria-label={t("dashboard.continue_learning")}>
         <div className="section-head">
           <div className="flex items-center gap-3">
             <span className="icon-tile"><BookOpen size={19} /></span>
             <div className="min-w-0">
-              <p className="eyebrow">{t("dashboard.my_subjects")}</p>
+              <p className="eyebrow">{t("dashboard.next_up")}</p>
               <h2 className="mt-0.5 text-text-primary">{t("dashboard.continue_learning")}</h2>
             </div>
           </div>
@@ -113,58 +119,65 @@ export function AppPage() {
             <Link to="/forge" className="btn-primary">{t("dashboard.open_forge")}</Link>
           </div>
         ) : (
-          <div className="grid min-w-0 gap-5 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {subjects.map((subject) => {
-              const subjectLessons = lessons.filter((l) => l.subjectId === subject.id);
-              const completedLessons = subjectLessons.filter((l) => l.completed);
-              const progress = subjectLessons.length
-                ? Math.round((completedLessons.length / subjectLessons.length) * 100)
-                : 0;
-              const xp = completedLessons.reduce((sum, l) => sum + (l.xpEarned || 0), 0);
-              const firstIncomplete = subjectLessons.find((l) => !l.completed);
-              const currentUnit = firstIncomplete
-                ? units.find((u) => u.id === firstIncomplete.unitId)?.title || t("common.unit_1")
-                : t("lesson.completed");
-
-              return (
-                <Link
-                  key={subject.id}
-                  to="/forge"
-                  className="group flex items-start justify-between gap-4 rounded-2xl border border-border p-5 text-left transition-all hover:border-primary hover:bg-background shadow-sm h-full"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate font-black text-text-primary text-lg">{subject.title}</span>
-                      {progress === 100 && (
-                        <CheckCircle2 size={16} className="shrink-0 text-status-success" />
-                      )}
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-text-secondary">
-                      <span className="flex items-center gap-1.5">
-                        <Target size={12} className="text-primary" /> {currentUnit}
-                      </span>
-                       <span className="flex items-center gap-1.5">
-                         <Zap size={12} className="text-warning" /> {xp} XP
-                       </span>
-
-                      <span className="flex items-center gap-1.5">
-                        <Award size={12} className="text-primary" /> {progress}%
-                      </span>
-                    </div>
-                    <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-background border border-border">
-                      <div
-                        className="h-full bg-primary transition-all duration-500"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
+          <>
+            {nextLesson ? (
+              <article className="card card-pad">
+                <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold uppercase tracking-widest text-text-secondary">{nextSubject?.title}</p>
+                    <h3 className="mt-0.5 text-text-primary">{nextLesson.title}</h3>
+                    {nextUnitTitle && <p className="mt-0.5 text-xs text-text-muted">{nextUnitTitle}</p>}
                   </div>
-                   <span className="mt-1 shrink-0 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white">
+                  <Link
+                    to={`/forge/lesson/${nextLesson.subjectId}/${nextLesson.id}`}
+                    className="btn-primary shrink-0"
+                  >
                     {t("lesson.continue")}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+                  </Link>
+                </div>
+              </article>
+            ) : null}
+
+            <div className="mt-6">
+              <p className="eyebrow mb-3">{t("dashboard.other_subjects")}</p>
+              <div className="grid min-w-0 gap-5 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {subjects.map((subject) => {
+                  const subjectLessons = lessons.filter((l) => l.subjectId === subject.id);
+                  const completedLessons = subjectLessons.filter((l) => l.completed);
+                  const progress = subjectLessons.length
+                    ? Math.round((completedLessons.length / subjectLessons.length) * 100)
+                    : 0;
+                  const firstIncomplete = subjectLessons.find((l) => !l.completed);
+                  const currentUnit = firstIncomplete
+                    ? units.find((u) => u.id === firstIncomplete.unitId)?.title || t("common.unit_1")
+                    : t("lesson.completed");
+
+                  return (
+                    <Link
+                      key={subject.id}
+                      to={`/forge/subject/${subject.id}`}
+                      className="group flex flex-col gap-3 rounded-2xl border border-border p-4 text-left transition-colors hover:border-primary hover:bg-background/50 h-full"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-black text-text-primary text-lg">{subject.title}</span>
+                        {progress === 100 && (
+                          <CheckCircle2 size={16} className="shrink-0 text-status-success" />
+                        )}
+                      </div>
+                      <div className="mt-auto">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-background border border-border">
+                          <div className="h-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} />
+                        </div>
+                        <p className="mt-2 text-[11px] font-bold text-text-secondary">
+                          {currentUnit} · {progress}%
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </>
         )}
       </section>
 
