@@ -19,6 +19,10 @@ import { PodcastStudioPage } from "./pages/PodcastStudioPage.jsx";
 import { ContactPage, PrivacyPage, TermsPage } from "./pages/LegalPage.jsx";
 import { canAccessAdmin } from "./utils/permissions.js";
 import { useSchoolAccess } from "./hooks/useSchoolAccess.js";
+import { ProjectPathPage } from "./pages/ProjectPathPage.jsx";
+import { BharatLearnPage } from "./pages/BharatLearnPage.jsx";
+import { ScholarFindPage } from "./pages/ScholarFindPage.jsx";
+import { FreeMockPage } from "./pages/FreeMockPage.jsx";
 
 function LoadingScreen() {
   return (
@@ -231,6 +235,38 @@ export default function App() {
           <AdminRoute>
             <AdminPage />
           </AdminRoute>
+        }
+      />
+      <Route
+        path="/project-path"
+        element={
+          <ProtectedRoute>
+            <ProjectPathPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/bharat-learn"
+        element={
+          <ProtectedRoute>
+            <BharatLearnPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/scholar-find"
+        element={
+          <ProtectedRoute>
+            <ScholarFindPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/free-mock"
+        element={
+          <ProtectedRoute>
+            <FreeMockPage />
+          </ProtectedRoute>
         }
       />
       <Route path="*" element={<NotFound />} />

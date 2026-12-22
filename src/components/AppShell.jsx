@@ -1,7 +1,7 @@
 import {
   CalendarDays, KeyRound, LogOut, Hammer, Trophy, User, X, Menu, Mic, Play,
-  BookOpen, Code2, GraduationCap, Target, ShieldCheck, MapPin, Compass,
-  Rocket, Briefcase, Layout, ChevronDown, Zap,
+  BookOpen, GraduationCap, Target, ShieldCheck, MapPin, Compass,
+  Layout, ChevronDown, Zap,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useState } from "react";
@@ -103,10 +103,6 @@ export function AppShell({ children }) {
         { id: "bharatLearn", labelKey: "nav.bharatLearn", icon: GraduationCap, path: "/bharat-learn" },
         { id: "scholarFind", labelKey: "nav.scholarFind", icon: MapPin, path: "/scholar-find" },
         { id: "freeMock", labelKey: "nav.freeMock", icon: Target, path: "/free-mock" },
-        { id: "skillForge", labelKey: "nav.skillForge", icon: Code2, path: "/skill-forge" },
-        { id: "opportunityHub", labelKey: "nav.opportunityHub", icon: Briefcase, path: "/opportunity-hub" },
-        { id: "careerCompass", labelKey: "nav.careerCompass", icon: Compass, path: "/career-compass" },
-        { id: "tryBeforePro", labelKey: "nav.tryBeforePro", icon: Rocket, path: "/try-before-pro" },
       ],
     },
     ...(showAdmin ? [{
