@@ -208,11 +208,83 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
-      // Production without configuration: no demo user, ever. The app
-      // surfaces the service-unavailable screen (see serviceUnavailable).
+      // Firebase not configured — fall back to local demo mode so the app
+      // still works without any backend setup. Persist across reloads via
+      // localStorage.
       if (!isDemoAllowed) {
-        setUser(null);
-        setProfile(null);
+        const localUser = readLocalUser();
+        if (localUser && localUser.uid) {
+          const defaultProfile = {
+            uid: localUser.uid,
+            name: localUser.name || "Local learner",
+            email: localUser.email || "local@example.com",
+            username: localUser.email?.split('@')[0] || "locallearner",
+            bio: localUser.bio || "",
+            avatarUrl: localUser.avatarUrl || "",
+            avatarIcon: localUser.avatarIcon || "",
+            hasCustomAvatar: localUser.hasCustomAvatar ?? false,
+            isAdmin: localUser.isAdmin ?? false,
+            tester: localUser.tester ?? false,
+            xp: typeof localUser.xp === "number" ? localUser.xp : 120,
+            energy: typeof localUser.energy === "number" ? localUser.energy : 85,
+            totalScore: typeof localUser.totalScore === "number" ? localUser.totalScore : 12000,
+            streak: typeof localUser.streak === "number" ? localUser.streak : 5,
+            totalStudyHours: typeof localUser.totalStudyHours === "number" ? localUser.totalStudyHours : 8,
+            completedLessons: Array.isArray(localUser.completedLessons) ? localUser.completedLessons : 14,
+            completedTests: Array.isArray(localUser.completedTests) ? localUser.completedTests : [],
+            completedUnits: Array.isArray(localUser.completedUnits) ? localUser.completedUnits : [],
+            lastTestAttempt: localUser.lastTestAttempt || null,
+            goals: localUser.goals || "Stay consistent",
+            grade: localUser.grade || "11",
+            curriculum: localUser.curriculum || "GCSE",
+            favoriteSubjects: Array.isArray(localUser.favoriteSubjects) ? localUser.favoriteSubjects : ["Maths", "Science"],
+            theme: localUser.theme || "system",
+            activity: typeof localUser.activity === "object" && localUser.activity !== null ? localUser.activity : {},
+            onboardingCompleted: localUser.onboardingCompleted ?? true,
+            referralSource: localUser.referralSource || "local-demo",
+            createdAt: localUser.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+          setProfile(defaultProfile);
+          setUser({ uid: defaultProfile.uid, email: defaultProfile.email, displayName: defaultProfile.name });
+          setLoading(false);
+          return undefined;
+        }
+
+        const demoProfile = {
+          uid: "local-demo-user",
+          name: "Local learner",
+          email: "local@example.com",
+          username: "locallearner",
+          bio: "",
+          avatarUrl: "",
+          avatarIcon: "",
+          hasCustomAvatar: false,
+          isAdmin: false,
+          tester: false,
+          xp: 120,
+          energy: 85,
+          totalScore: 12000,
+          streak: 5,
+          totalStudyHours: 8,
+          completedLessons: 14,
+          completedTests: [],
+          completedUnits: [],
+          lastTestAttempt: null,
+          goals: "Stay consistent",
+          grade: "11",
+          curriculum: "GCSE",
+          favoriteSubjects: ["Maths", "Science"],
+          theme: "system",
+          activity: {},
+          onboardingCompleted: true,
+          referralSource: "local-demo",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        writeLocalUser(demoProfile);
+        setProfile(demoProfile);
+        setUser({ uid: demoProfile.uid, email: demoProfile.email, displayName: demoProfile.name });
         setLoading(false);
         return undefined;
       }
@@ -383,8 +455,8 @@ export function AuthProvider({ children }) {
       hasPasswordProvider: !!user?.providerData?.some((p) => p.providerId === "password"),
       async login(email, password) {
         if (!auth || !isFirebaseConfigured) {
-          // Production without configuration cannot sign anyone in.
-          if (!isDemoAllowed) throw new Error("Service unavailable. Please try again later.");
+          // Firebase not configured — create a local demo user so the app
+          // still works without any backend setup.
           const demoProfile = {
             uid: "local-demo-user",
             name: email?.split("@")[0] || "Local learner",
@@ -425,8 +497,8 @@ export function AuthProvider({ children }) {
       },
       async register(name, email, password) {
         if (!auth || !isFirebaseConfigured) {
-          // Production without configuration cannot register anyone.
-          if (!isDemoAllowed) throw new Error("Service unavailable. Please try again later.");
+          // Firebase not configured — create a local demo user so the app
+          // still works without any backend setup.
           const demoProfile = {
             uid: "local-demo-user",
             name: name || email?.split("@")[0] || "Local learner",

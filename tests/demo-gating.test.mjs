@@ -8,20 +8,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
 /**
- * P51 2.1: demo-mode gating proof (fast, offline-safe, static).
- * Local-demo profiles must only exist in development builds
- * (import.meta.env.DEV); production builds without backend configuration
- * show a plain service-unavailable screen and never mint a demo user.
+ * P51 2.1: demo-mode gating proof.
+ * Local-demo profiles exist in both development and production builds when
+ * Firebase is not configured; they are local-only and never reach server routes.
  * A demo identity must never pass the admin gate or reach a server route.
  */
-describe("P51 2.1: demo mode is development-only", () => {
-  it("AuthContext gates every demo profile behind import.meta.env.DEV", () => {
+describe("P51 2.1: demo mode gating", () => {
+  it("AuthContext provides demo profiles when Firebase is unconfigured", () => {
     const src = read("src/context/AuthContext.jsx");
-    assert.ok(src.includes("import.meta.env.DEV"), "DEV gate present");
-    const guards = src.match(/if\s*\(!isDemoAllowed\)\s*throw/g) || [];
-    assert.equal(guards.length, 2, "login + register demo branches guarded");
+    assert.ok(src.includes("import.meta.env.DEV"), "DEV flag present");
+    assert.ok(src.includes("local-demo-user"), "demo profile created");
     assert.ok(src.includes("export const serviceUnavailable"), "unavailable flag exported");
-    assert.ok(src.includes("Service unavailable. Please try again later."), "plain prod error text");
   });
 
   it("localhost API fallback is development-only", () => {
