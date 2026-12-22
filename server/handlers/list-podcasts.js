@@ -11,7 +11,7 @@ import { canAccessFeature } from '../../shared/featureFlags.js';
 export default async function handler(req, res) {
   cors(res);
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const user = await authedUser(req, res);
   if (!user) return;
   if (!checkRate(req, res, "list-podcasts", 30)) return;
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { userId, page = 1, pageSize = 20 } = req.body || {};
+    const { userId, page = 1, pageSize = 20 } = req.method === "GET" ? req.query : (req.body || {});
     assertString(userId, "userId", { max: 128 });
 
     // Users can only list their own podcasts
