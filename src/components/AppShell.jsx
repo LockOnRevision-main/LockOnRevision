@@ -22,7 +22,6 @@ const NAV_GROUPS = [
       { id: "dashboard", labelKey: "nav.dashboard", icon: CalendarDays, path: "/app" },
       { id: "forge", labelKey: "nav.forge", icon: Hammer, path: "/forge" },
       { id: "timetable", labelKey: "nav.timetable", icon: CalendarDays, path: "/timetable" },
-      ...(canAccessFeature(profilePlaceholder, "podcasts") ? [{ id: "podcasts", labelKey: "nav.podcasts", icon: Mic, path: "/podcasts" }] : []),
     ],
   },
   {
@@ -48,8 +47,6 @@ const NAV_GROUPS = [
     ],
   },
 ];
-
-const profilePlaceholder = null;
 
 export function AppShell({ children }) {
   const { t } = useTranslation();
