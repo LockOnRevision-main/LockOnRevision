@@ -30,6 +30,7 @@ const routes = {
   '/api/generate-question-hint': () => import('./generate-question-hint.js'),
   '/api/explain-wrong-answer': () => import('./explain-wrong-answer.js'),
   '/api/generate-timetable': () => import('./generate-timetable.js'),
+  '/api/podcasts': () => import('./podcasts.js'),
   '/api/delete-cloudinary-files': () => import('./delete-cloudinary-files.js'),
 };
 
