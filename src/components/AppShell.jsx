@@ -1,7 +1,7 @@
 import {
   CalendarDays, KeyRound, LogOut, Hammer, Trophy, User, X, Menu, Mic, Play,
   BookOpen, Code2, GraduationCap, Target, ShieldCheck, MapPin, Compass,
-  Rocket, Briefcase, Layout, ChevronDown, Zap,
+  Rocket, Briefcase, ChevronDown, Zap,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useState } from "react";
@@ -198,39 +198,60 @@ export function AppShell({ children }) {
     <main className="min-h-screen bg-background text-text-primary">
       <header className="sticky top-0 z-20 border-b border-border bg-surface/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <NavLink to="/app" className="group flex shrink-0 items-center gap-3">
-            <div className="h-9 w-9 overflow-hidden rounded-xl bg-secondary">
-              <Logo variant="icon" className="h-full w-full" />
-            </div>
-            <div className="hidden flex-col sm:flex">
-              <p className="text-sm font-extrabold leading-none tracking-tight text-text-primary">{t("app.name")}</p>
-              <p className="mt-1 text-xs font-medium text-text-secondary">{profile?.name || t("app_shell.local_learner")}</p>
-            </div>
-          </NavLink>
-
-          {/* Desktop navigation - shown as sidebar toggle + header actions */}
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Primary">
+          <div className="flex items-center gap-3">
+            {/* Desktop sidebar toggle — hamburger beside the brand */}
             <button
               type="button"
               onClick={() => setDesktopSidebarOpen((v) => !v)}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-surface text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-surface text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hidden lg:flex"
               aria-label="Toggle navigation sidebar"
               aria-expanded={desktopSidebarOpen}
+              title={desktopSidebarOpen ? t("common.close_sidebar") : t("common.open_sidebar")}
             >
-              {desktopSidebarOpen ? <X size={20} /> : <Layout size={20} />}
+              {desktopSidebarOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
+            {/* Mobile drawer toggle — hamburger beside the brand */}
+            <button
+              type="button"
+              onClick={() => setMobileOpen((v) => !v)}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-surface text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:hidden"
+              aria-label="Open navigation"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav"
+              title={mobileOpen ? t("common.close_sidebar") : t("common.open_sidebar")}
+            >
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <NavLink to="/app" className="group flex shrink-0 items-center gap-3">
+              <div className="h-9 w-9 overflow-hidden rounded-xl bg-secondary">
+                <Logo variant="icon" className="h-full w-full" />
+              </div>
+              <div className="hidden flex-col sm:flex">
+                <p className="text-sm font-extrabold leading-none tracking-tight text-text-primary">{t("app.name")}</p>
+                <p className="mt-1 text-xs font-medium text-text-secondary">{profile?.name || t("app_shell.local_learner")}</p>
+              </div>
+            </NavLink>
+          </div>
+
+          {/* Header account actions (desktop) */}
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Account">
             {isFirebaseConfigured ? (
               <>
-                <button type="button" onClick={() => { setShowChangePw(true); setPwError(""); setPwSuccess(""); setNewPassword(""); }} className="btn-ghost ml-1 !px-3" aria-label={t("profile.change_password")}><KeyRound size={16} /></button>
-                <button type="button" onClick={logout} className="btn-ghost !px-3" aria-label={t("nav.logout")}><LogOut size={16} /></button>
+                <button
+                  type="button"
+                  onClick={() => { setShowChangePw(true); setPwError(""); setPwSuccess(""); setNewPassword(""); }}
+                  className="btn-ghost ml-1 !px-3"
+                  aria-label={t("profile.change_password")}
+                  title={t("profile.change_password")}
+                >
+                  <KeyRound size={16} />
+                </button>
+                <button type="button" onClick={logout} className="btn-ghost !px-3" aria-label={t("nav.logout")} title={t("nav.logout")}>
+                  <LogOut size={16} />
+                </button>
               </>
             ) : null}
           </nav>
-
-          {/* Mobile hamburger */ }
-          <button type="button" onClick={() => setMobileOpen((v) => !v)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-surface p-2 text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:hidden" aria-label="Open navigation" aria-expanded={mobileOpen} aria-controls="mobile-nav">
-            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
         </div>
       </header>
 
@@ -239,7 +260,11 @@ export function AppShell({ children }) {
         <aside className="fixed left-0 top-16 bottom-0 z-10 w-64 bg-surface border-r border-border shadow-lg overflow-y-auto lg:block hidden" aria-label="Main navigation">
           <div className="flex flex-col h-full">
             <div className="p-4 border-b border-border">
-              <Logo variant="icon" className="h-10 w-auto" />
+              <div className="flex items-center gap-2">
+                <Logo variant="icon" className="h-8 w-8" />
+                <span className="font-bold text-text-primary text-sm leading-none">{t("app.name")}</span>
+              </div>
+              <p className="mt-1.5 text-xs text-text-muted">{profile?.name || t("app_shell.local_learner")}</p>
             </div>
             <nav className="flex-1 px-3 py-3 space-y-1" aria-label="Main navigation">
               {groups.map((group) => (

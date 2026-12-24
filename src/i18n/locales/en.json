@@ -39,6 +39,8 @@
     "close": "Close",
     "back": "Back",
     "next": "Next",
+    "open_sidebar": "Open navigation",
+    "close_sidebar": "Close navigation",
     "finish": "Finish",
     "retry": "Retry",
     "confirm": "Confirm",
