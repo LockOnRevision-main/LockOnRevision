@@ -171,6 +171,38 @@
       "destination": "/api/ai?action=generate-podcast-audio"
     },
     {
+      "source": "/api/captcha-generate",
+      "destination": "/api/ai?action=captcha-generate"
+    },
+    {
+      "source": "/api/captcha-verify",
+      "destination": "/api/ai?action=captcha-verify"
+    },
+    {
+      "source": "/api/annual-verification-settings",
+      "destination": "/api/school?action=annual-verification-settings"
+    },
+    {
+      "source": "/api/annual-verification-challenge",
+      "destination": "/api/school?action=annual-verification-challenge"
+    },
+    {
+      "source": "/api/annual-verification-verify",
+      "destination": "/api/school?action=annual-verification-verify"
+    },
+    {
+      "source": "/api/annual-verification-check",
+      "destination": "/api/school?action=annual-verification-check"
+    },
+    {
+      "source": "/api/annual-verification-users",
+      "destination": "/api/school?action=annual-verification-users"
+    },
+    {
+      "source": "/api/annual-verification-reset",
+      "destination": "/api/school?action=annual-verification-reset"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },

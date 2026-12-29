@@ -23,6 +23,7 @@ import { ProjectPathPage } from "./pages/ProjectPathPage.jsx";
 import { BharatLearnPage } from "./pages/BharatLearnPage.jsx";
 import { ScholarFindPage } from "./pages/ScholarFindPage.jsx";
 import { FreeMockPage } from "./pages/FreeMockPage.jsx";
+import { AnnualVerificationPage } from "./pages/AnnualVerificationPage.jsx";
 
 function LoadingScreen() {
   return (
@@ -132,6 +133,15 @@ function ProtectedRoute({ children }) {
   return <AppShell>{children}</AppShell>;
 }
 
+function AnnualVerificationRoute({ children }) {
+  const { isFirebaseConfigured, loading, user, profile, serviceUnavailable } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (serviceUnavailable) return <ServiceUnavailable />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!profile) return <LoadingScreen />;
+  return <AnnualVerificationPage>{children}</AnnualVerificationPage>;
+}
+
 function AdminRoute({ children }) {
   const { isFirebaseConfigured, loading, user, profile, serviceUnavailable } = useAuth();
   const schoolAccess = useSchoolAccess(user?.uid);
@@ -235,6 +245,14 @@ export default function App() {
           <AdminRoute>
             <AdminPage />
           </AdminRoute>
+        }
+      />
+      <Route
+        path="/annual-verification"
+        element={
+          <AnnualVerificationRoute>
+            <AnnualVerificationPage />
+          </AnnualVerificationRoute>
         }
       />
       <Route

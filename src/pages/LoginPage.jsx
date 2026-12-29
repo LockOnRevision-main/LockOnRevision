@@ -6,6 +6,7 @@ import { Logo } from "../components/Logo.jsx";
 import { Footer } from "../components/Footer.jsx";
 import { PasswordInput } from "../components/PasswordInput.jsx";
 import { useTranslation } from "react-i18next";
+import { SignupCaptcha } from "../components/security/SignupCaptcha.jsx";
 
 function GoogleIcon() {
   return (
@@ -28,6 +29,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [captchaVerified, setCaptchaVerified] = useState(false);
   // account-exists-with-different-credential link flow
   const [linkState, setLinkState] = useState(null); // { email, credential, password }
   const [linkPassword, setLinkPassword] = useState("");
@@ -58,6 +60,11 @@ export function LoginPage() {
     setResetSent(false);
     try {
       if (mode === "register") {
+        if (!captchaVerified) {
+          setError("Please complete the CAPTCHA verification before creating your account.");
+          setBusy(false);
+          return;
+        }
         await register(form.name, form.email, form.password);
       } else if (mode === "reset") {
         await resetPassword(form.email);
@@ -228,6 +235,11 @@ export function LoginPage() {
             )
           ) : null}
 
+          {mode === "register" && captchaVerified && (
+            <p className="mt-2 rounded-xl bg-status-success/20 p-3 text-sm font-bold text-status-success">
+              CAPTCHA verified. You can now create your account.
+            </p>
+          )}
           {resetSent ? (
             <p className="rounded-xl bg-status-success/20 p-3 text-sm font-bold text-status-success">
               {t("auth.reset_sent")}
@@ -236,8 +248,14 @@ export function LoginPage() {
 
           {error ? <p className="rounded-xl bg-status-error/20 p-3 text-sm font-bold text-status-error">{error}</p> : null}
 
+          {mode === "register" && !captchaVerified && (
+            <SignupCaptcha
+              onVerified={() => setCaptchaVerified(true)}
+              onError={(err) => setError(err)}
+            />
+          )}
           <button
-            disabled={busy || (mode === "reset" && resetSent)}
+            disabled={busy || (mode === "reset" && resetSent) || (mode === "register" && !captchaVerified)}
             className="btn-primary w-full"
           >
             {busy ? t("common.loading") : mode === "register" ? t("auth.create_account") : mode === "reset" ? t("auth.send_reset") : t("nav.login")}

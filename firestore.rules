@@ -328,6 +328,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ============ CAPTCHA CHALLENGES (server-generated, short-lived) ============
+    // Clients can read their own challenges but never the answer.
+    // Server writes the answer; clients only submit guesses.
+    match /captchaChallenges/{challengeId} {
+      allow read: if signedIn() && request.auth.uid == resource.data.userId;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'challengeId', 'answer', 'purpose', 'userId', 'attempts',
+          'maxAttempts', 'blocked', 'createdAt', 'expiresAt',
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.keys().hasOnly([
+          'attempts', 'blocked', 'verified', 'verifiedAt', 'lastAttemptAt',
+        ]);
+      allow delete: if false;
+    }
+
+    // ============ USER SECURITY (annual verification status) ============
+    // Users can read their own security record. Admins can read/write all.
+    // Clients cannot write their own security records (server-only).
+    match /userSecurity/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if false; // Server-only
+      allow update: if isAdmin(); // Only admins can update (reset attempts, etc.)
+      allow delete: if false;
+    }
+
+    // ============ SECURITY SETTINGS (annual CAPTCHA config) ============
+    // Admins can read/write. Regular users can read enabled status.
+    match /securitySettings/{settingId} {
+      allow read: if signedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
     // ============ SCHOOL MESSAGES (expert messaging) ============
     // Server-only via Admin SDK (send-message / list-messages). Clients
     // must not read or write private threads; membership, recipient

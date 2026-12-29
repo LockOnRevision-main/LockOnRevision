@@ -17,6 +17,8 @@ import generateDailyChallenge from "../server/handlers/generate-daily-challenge.
 import deleteCloudinaryFiles from "../server/handlers/delete-cloudinary-files.js";
 import generatePodcastScript from "../server/handlers/generate-podcast-script.js";
 import generatePodcastAudio from "../server/handlers/generate-podcast-audio.js";
+import generateCaptchaScript from "../server/handlers/captcha-generate.js";
+import verifyCaptcha from "../server/handlers/captcha-verify.js";
 
 export const ACTIONS = {
   "ai-status": aiStatus,
@@ -33,6 +35,8 @@ export const ACTIONS = {
   "delete-cloudinary-files": deleteCloudinaryFiles,
   "generate-podcast-script": generatePodcastScript,
   "generate-podcast-audio": generatePodcastAudio,
+  "captcha-generate": generateCaptchaScript,
+  "captcha-verify": verifyCaptcha,
 };
 
 export default async function handler(req, res) {

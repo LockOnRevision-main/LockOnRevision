@@ -32,6 +32,8 @@ export const AI_LIMITS = {
   "generate-podcast-script": { maxBodyChars: 120000, maxTextChars: 80000, max: 5, windowMs: 60_000 },
   "generate-podcast-audio": { maxBodyChars: 120000, maxTextChars: 80000, max: 5, windowMs: 60_000 },
   "set-tester": { maxBodyChars: 20000, maxTextChars: 200, max: 10, windowMs: 60_000 },
+  "captcha-generate": { maxBodyChars: 10000, maxTextChars: 200, max: 30, windowMs: 60_000 },
+  "captcha-verify": { maxBodyChars: 10000, maxTextChars: 200, max: 30, windowMs: 60_000 },
 };
 
 export function aiBodySize(body) {

@@ -455,6 +455,8 @@ export function AuthProvider({ children }) {
       hasPasswordProvider: !!user?.providerData?.some((p) => p.providerId === "password"),
       async login(email, password) {
         if (!auth || !isFirebaseConfigured) {
+          // Production without configuration cannot sign anyone in.
+          if (!isDemoAllowed) throw new Error("Service unavailable. Please try again later.");
           // Firebase not configured — create a local demo user so the app
           // still works without any backend setup.
           const demoProfile = {
@@ -497,6 +499,8 @@ export function AuthProvider({ children }) {
       },
       async register(name, email, password) {
         if (!auth || !isFirebaseConfigured) {
+          // Production without configuration cannot register anyone.
+          if (!isDemoAllowed) throw new Error("Service unavailable. Please try again later.");
           // Firebase not configured — create a local demo user so the app
           // still works without any backend setup.
           const demoProfile = {

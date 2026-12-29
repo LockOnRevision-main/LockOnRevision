@@ -33,6 +33,12 @@ import sendMessage from "../server/handlers/send-message.js";
 import listMessages from "../server/handlers/list-messages.js";
 import listPodcasts from "../server/handlers/list-podcasts.js";
 import setTester from "../server/handlers/set-tester.js";
+import annualVerificationSettings from "../server/handlers/annual-verification-settings.js";
+import annualVerificationChallenge from "../server/handlers/annual-verification-challenge.js";
+import annualVerificationVerify from "../server/handlers/annual-verification-verify.js";
+import annualVerificationCheck from "../server/handlers/annual-verification-check.js";
+import annualVerificationUsers from "../server/handlers/annual-verification-users.js";
+import annualVerificationReset from "../server/handlers/annual-verification-reset.js";
 
 export const ACTIONS = {
   "create-pin": createPin,
@@ -61,6 +67,12 @@ export const ACTIONS = {
   "list-messages": listMessages,
   "list-podcasts": listPodcasts,
   "set-tester": setTester,
+  "annual-verification-settings": annualVerificationSettings,
+  "annual-verification-challenge": annualVerificationChallenge,
+  "annual-verification-verify": annualVerificationVerify,
+  "annual-verification-check": annualVerificationCheck,
+  "annual-verification-users": annualVerificationUsers,
+  "annual-verification-reset": annualVerificationReset,
 };
 
 export default async function handler(req, res) {
