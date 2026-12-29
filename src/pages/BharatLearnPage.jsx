@@ -1,5 +1,5 @@
 import {
-  Globe, Language, BookOpen, GraduationCap, MapPin, Clock, Star, CheckCircle,
+  Globe, BookOpen, GraduationCap, MapPin, Clock, Star, CheckCircle,
   ArrowRight, X,
 } from "lucide-react";
 import { Navigate, useCallback, useEffect, useRef, useState } from "react";
