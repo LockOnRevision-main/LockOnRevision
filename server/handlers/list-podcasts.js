@@ -17,8 +17,14 @@ export default async function handler(req, res) {
   if (!checkRate(req, res, "list-podcasts", 30)) return;
 
   // Feature flag enforcement: only admins and testers can access podcasts
-  const db = await getAdminDb();
-  const userSnap = await db.collection("users").doc(user.uid).get();
+  let db;
+  let userSnap;
+  try {
+    db = await getAdminDb();
+    userSnap = await db.collection("users").doc(user.uid).get();
+  } catch (e) {
+    return res.status(500).json({ error: e.message || "Failed to load user data." });
+  }
   if (!userSnap.exists) {
     return res.status(404).json({ error: "User not found." });
   }
