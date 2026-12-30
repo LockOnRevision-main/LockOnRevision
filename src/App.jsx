@@ -125,7 +125,6 @@ function OfflineBanner() {
 function ProtectedRoute({ children }) {
   const { isFirebaseConfigured, loading, user, profile, serviceUnavailable } = useAuth();
   if (loading) return <LoadingScreen />;
-  if (serviceUnavailable) return <ServiceUnavailable />;
   if (!isFirebaseConfigured && !user) return <Navigate to="/login" replace />;
   if (!user) return <Navigate to="/login" replace />;
   if (!profile) return <LoadingScreen />;
