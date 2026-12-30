@@ -22,6 +22,7 @@ import {
   setTester,
   setUserTotalScore,
 } from "../services/adminService.js";
+import { AnnualVerificationAdmin } from "../components/security/AnnualVerificationAdmin.jsx";
 import { canAccessTester } from "../utils/permissions.js";
 import { calculateTotalScore } from "../services/userService.js";
 import { canAccessAdmin } from "../utils/permissions.js";
@@ -558,6 +559,7 @@ export function AdminPage() {
           { id: "schools", label: t("admin.schools_tab", "Schools") },
           { id: "analytics", label: t("admin.analytics_tab") },
           { id: "beta_testing", label: t("admin.beta_testing_tab", "Beta Testing") },
+          { id: "annual_verification", label: t("admin.annual_verification") },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -580,6 +582,8 @@ export function AdminPage() {
         <SchoolAdminPanel t={t} />
       ) : view === "beta_testing" ? (
         <BetaTestingPanel t={t} setTesterUid={setTesterUid} testerUid={testerUid} testerValue={testerValue} setTesterValue={setTesterValue} testerBusy={testerBusy} testerStatus={testerStatus} testerError={testerError} runSetTester={runSetTester} />
+      ) : view === "annual_verification" ? (
+        <AnnualVerificationAdmin t={t} />
       ) : (
       <>
       <section className="grid gap-4 sm:grid-cols-3">
