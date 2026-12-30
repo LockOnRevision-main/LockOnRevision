@@ -133,19 +133,17 @@ function ProtectedRoute({ children }) {
 }
 
 function AnnualVerificationRoute({ children }) {
-  const { isFirebaseConfigured, loading, user, profile, serviceUnavailable } = useAuth();
+  const { isFirebaseConfigured, loading, user, profile } = useAuth();
   if (loading) return <LoadingScreen />;
-  if (serviceUnavailable) return <ServiceUnavailable />;
   if (!user) return <Navigate to="/login" replace />;
   if (!profile) return <LoadingScreen />;
   return <AnnualVerificationPage>{children}</AnnualVerificationPage>;
 }
 
 function AdminRoute({ children }) {
-  const { isFirebaseConfigured, loading, user, profile, serviceUnavailable } = useAuth();
+  const { isFirebaseConfigured, loading, user, profile } = useAuth();
   const schoolAccess = useSchoolAccess(user?.uid);
   if (loading) return <LoadingScreen />;
-  if (serviceUnavailable) return <ServiceUnavailable />;
   if (!isFirebaseConfigured && !user) return <Navigate to="/login" replace />;
   if (!user) return <Navigate to="/login" replace />;
   if (canAccessAdmin(profile, user.email)) return <AppShell>{children}</AppShell>;
